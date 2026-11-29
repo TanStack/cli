@@ -43,3 +43,4 @@ token with the [`@descope/node-sdk`](https://docs.descope.com/sdks/nodejs) and
 - Configure your production domain under **Project Settings → Domains**
 - Customize your flows (branding, connectors, MFA) in the **Flows** section of the Console
 - Enable the social / SSO connectors you need under **Authentication Methods**
+- **Fingerprinting:** If your flow uses Descope's Fingerprint connector, the Fingerprint (FingerprintJS) agent script loads in the user's browser to generate a device fingerprint. This is configured entirely in your flow (via your own Fingerprint.com account keys) — the `<Descope>` component does not expose a way to disable it. Review your flow before shipping to production.
