@@ -372,11 +372,9 @@ export async function addToApp(
   }
 
   if (!options?.forced && (await hasPendingGitChanges(environment, cwd))) {
-    environment.error(
-      'You have pending git changes.',
-      'Please commit or stash them before adding add-ons.',
+    throw new Error(
+      'You have pending git changes. Please commit or stash them before adding add-ons.',
     )
-    return
   }
 
   environment.intro(`Adding ${addOns.join(', ')} to the project...`)

@@ -456,6 +456,17 @@ describe('runNewCommands', () => {
 })
 
 describe('addToApp', () => {
+  it('rejects pending Git changes before adding an add-on', async () => {
+    const { environment } = createMemoryEnvironment('/foo')
+    environment.startRun()
+    await environment.writeFile('/foo/.cta.json', JSON.stringify(fakeCTAJSON))
+    environment.execute = () => Promise.resolve({ stdout: '?? pending.txt' })
+
+    await expect(addToApp(environment, ['test'], '/foo')).rejects.toThrow(
+      'You have pending git changes. Please commit or stash them before adding add-ons.',
+    )
+  })
+
   it('should add an add-on', async () => {
     const { environment, output } = createMemoryEnvironment('/foo')
     environment.startRun()
