@@ -24,7 +24,7 @@ const RETIRED_CLAUDE_MODEL = /claude-3(?:-5|-7)?-(?:opus|sonnet|haiku)/
 // Google shut down gemini-2.0-flash (and its -exp variants) on 2026-06-01.
 const RETIRED_GEMINI_MODEL = /gemini-2\.0-flash/
 
-// OpenAI shut down gpt-image-1 on 2026-10-23 (gpt-image-1-mini is unaffected).
+// OpenAI shut down the exact gpt-image-1 model on 2026-10-23.
 const RETIRED_OPENAI_IMAGE_MODEL = /gpt-image-1(?![\w.-])/
 
 function listFiles(dir: string): Array<string> {
