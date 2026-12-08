@@ -7,6 +7,14 @@
    ```
 
 2. Visit the [Better Auth documentation](https://www.better-auth.com) to unlock the full potential of authentication in your app.
+<% if (addOnOption['better-auth']?.github === 'mockatoo') { -%>
+
+### GitHub sign-in
+
+In development, the "Continue with GitHub" button on `/demo/better-auth` signs in through [Mockatoo](https://mockatoo.globalunderdog.com), a free hosted mock OAuth provider, so it works without a GitHub OAuth app. Sign in on its login page with a free test account, which also works in Playwright tests. The switch is `import.meta.env.DEV` in `src/lib/auth.ts`.
+
+Production builds use the real GitHub provider. Before you deploy, [create a GitHub OAuth app](https://github.com/settings/developers) with the callback URL `<your-domain>/api/auth/callback/github`, and set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+<% } -%>
 
 <% if (addOnEnabled.drizzle || addOnEnabled.prisma) { %>
 ### Create the auth tables
