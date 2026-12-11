@@ -34,6 +34,7 @@ type CreateAppFixtureOptions = {
   postCreateAddOns?: Array<string>
   afterCreate?: (appDir: string) => Promise<void>
   skipDevServer?: boolean
+  devServerEnv?: NodeJS.ProcessEnv
   runQualityGatesChecks?: boolean
 }
 
@@ -377,6 +378,7 @@ export async function createAppFixture(
     afterCreate,
     postCreateAddOns,
     skipDevServer,
+    devServerEnv,
     runQualityGatesChecks = false,
     framework = 'react',
     bundler = 'vite',
@@ -491,6 +493,7 @@ export async function createAppFixture(
     cwd: appDir,
     env: {
       ...process.env,
+      ...devServerEnv,
       CI: '1',
       PATH: [dirname(process.execPath), process.env.PATH]
         .filter(Boolean)
