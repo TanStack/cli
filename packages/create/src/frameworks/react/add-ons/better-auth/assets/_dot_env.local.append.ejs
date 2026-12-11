@@ -1,8 +1,6 @@
 # Better Auth configuration
 BETTER_AUTH_URL=http://localhost:3000
-BETTER_AUTH_SECRET= # Generate a secret key: `<%- getPackageManagerExecuteScript('@better-auth/cli', ['secret']) %>`
-<% if (addOnOption['better-auth']?.github === 'mockatoo') { -%>
+BETTER_AUTH_SECRET= # Generate a secret key: `<%- getPackageManagerExecuteScript('@better-auth/cli', ['secret']) %>`<% if (addOnOption['better-auth']?.github === 'mockatoo') { %>
 # GitHub OAuth app, used in production only. Development signs in through Mockatoo's mock.
 GITHUB_CLIENT_ID=
-GITHUB_CLIENT_SECRET=
-<% } -%>
+GITHUB_CLIENT_SECRET=<% } %>
