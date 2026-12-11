@@ -111,7 +111,18 @@ function BetterAuthDemo() {
       setLoading(false)
     }
   }
-
+<% if (addOnOption['better-auth']?.github === 'mockatoo') { %>
+  const handleGitHubSignIn = async () => {
+    setError('')
+    const result = await authClient.signIn.social({
+      provider: 'github',
+      callbackURL: '/demo/better-auth',
+    })
+    if (result.error) {
+      setError(result.error.message || 'GitHub sign-in failed')
+    }
+  }
+<% } %>
   return (
     <main className="demo-page demo-center">
       <section className="demo-panel w-full max-w-md">
@@ -200,7 +211,17 @@ function BetterAuthDemo() {
             )}
           </button>
         </form>
-
+<% if (addOnOption['better-auth']?.github === 'mockatoo') { %>
+        <button
+          type="button"
+          onClick={() => {
+            void handleGitHubSignIn()
+          }}
+          className="demo-button demo-button-secondary mt-4 w-full"
+        >
+          Continue with GitHub
+        </button>
+<% } %>
         <div className="mt-4 text-center">
           <button
             type="button"
