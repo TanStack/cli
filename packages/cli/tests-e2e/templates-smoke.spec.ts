@@ -66,8 +66,14 @@ test('@matrix creates and renders the ecommerce template', async ({ page, reques
         body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''),
       })
     })
-    await page.getByRole('button', { name: 'AI Product Expert' }).click()
+    const assistant = page.getByRole('button', { name: 'AI Product Expert' })
     const input = page.getByPlaceholder('Ask about products, bundles, or where to start...')
+    await expect(async () => {
+      if (!(await input.isVisible())) {
+        await assistant.click({ timeout: 1000 })
+      }
+      await expect(input).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 15000 })
     await input.fill('What do you recommend?')
     await input.press('Enter')
     await expect(page.getByText('Local storefront reply', { exact: true })).toBeVisible()
