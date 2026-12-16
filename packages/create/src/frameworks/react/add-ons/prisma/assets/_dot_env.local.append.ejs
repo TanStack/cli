@@ -1,7 +1,11 @@
 <% if (addOnOption.prisma.database === 'postgres') { %>
 # Database URL for PostgreSQL
+# Placeholder: replace with a real database before running db:push or db:migrate.
+# Connection URL format: https://www.prisma.io/docs/orm/reference/connection-urls
 DATABASE_URL="postgresql://username:password@localhost:5432/mydb"<% } else if (addOnOption.prisma.database === 'mysql') { %>
 # Database URL for MySQL
+# Placeholder: replace with a real database before running db:push or db:migrate.
+# Connection URL format: https://www.prisma.io/docs/orm/reference/connection-urls
 DATABASE_URL="mysql://username:password@localhost:3306/mydb"<% } else if (addOnOption.prisma.database === 'sqlite') { %>
 # Database URL for SQLite
 DATABASE_URL="file:./dev.db"<% } %>
