@@ -409,6 +409,40 @@ describe('partner add-on scaffolds', () => {
     },
   )
 
+  it.each([
+    ['drizzle', 'postgresql', 'orm.drizzle.team/docs/get-started-postgresql'],
+    ['drizzle', 'mysql', 'orm.drizzle.team/docs/mysql/get-started-mysql'],
+    ['prisma', 'postgres', 'prisma.io/docs/orm/reference/connection-urls'],
+    ['prisma', 'mysql', 'prisma.io/docs/orm/reference/connection-urls'],
+  ])(
+    'marks the %s %s DATABASE_URL as a placeholder',
+    async (addOn, database, docsUrl) => {
+      const output = await generateApp(
+        createReactFrameworkDefinition(),
+        [addOn],
+        { [addOn]: { database } },
+      )
+      const env = output.files['.env.local']
+
+      expect(env).toContain('DATABASE_URL=')
+      expect(env).toContain('# Placeholder: replace with a real database')
+      expect(env).toContain(docsUrl)
+    },
+  )
+
+  it.each(['drizzle', 'prisma'])(
+    'does not mark the %s SQLite DATABASE_URL as a placeholder',
+    async (addOn) => {
+      const output = await generateApp(
+        createReactFrameworkDefinition(),
+        [addOn],
+        { [addOn]: { database: 'sqlite' } },
+      )
+
+      expect(output.files['.env.local']).not.toContain('Placeholder')
+    },
+  )
+
   it('generates a URL-driven, env-aware Prisma MySQL setup', async () => {
     const output = await generateApp(
       createReactFrameworkDefinition(),
