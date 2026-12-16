@@ -16,6 +16,7 @@ const recommendProductToolClient = recommendProductToolDef.client((args) => {
 });
 
 const chatOptions = createChatClientOptions({
+  threadId: "storefront-assistant",
   connection: fetchServerSentEvents("/api/product-chat"),
   tools: clientTools(recommendProductToolClient),
 });

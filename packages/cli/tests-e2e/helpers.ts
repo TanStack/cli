@@ -25,6 +25,7 @@ type CreateAppFixtureOptions = {
   bundler?: 'vite' | 'rsbuild'
   packageManager?: 'pnpm' | 'npm' | 'yarn' | 'bun' | 'deno'
   blank?: boolean
+  examples?: boolean
   toolchain?: string
   deployment?: string
   routerOnly?: boolean
@@ -370,6 +371,7 @@ export async function createAppFixture(
     blank = false,
     deployment,
     toolchain,
+    examples,
     template,
     addOns,
     afterCreate,
@@ -405,6 +407,10 @@ export async function createAppFixture(
 
   if (blank) {
     createArgs.push('--blank', '--yes', '--no-intent')
+  }
+
+  if (examples !== undefined) {
+    createArgs.push(examples ? '--examples' : '--no-examples')
   }
 
   if (toolchain) {

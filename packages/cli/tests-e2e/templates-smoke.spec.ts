@@ -33,10 +33,11 @@ test('@matrix creates and renders the resume template', async ({ page }) => {
   }
 })
 
-test('@matrix creates and renders the ecommerce template', async ({ page }) => {
+test('@matrix creates and renders the ecommerce template', async ({ page, request }) => {
   const fixture = await createReactAppFixture({
     appName: 'ecommerce-template-smoke-app',
     template: getRepoPath('examples/react/ecommerce/template.json'),
+    runQualityGatesChecks: true,
   })
   const guards = attachRuntimeGuards(page, fixture.url)
 
@@ -47,6 +48,35 @@ test('@matrix creates and renders the ecommerce template', async ({ page }) => {
 
     await page.getByRole('link', { name: 'Browse Catalog' }).click()
     await expect(page).toHaveURL(/\/#products$/)
+
+    await page.route('**/api/product-chat', async (route) => {
+      const { threadId } = route.request().postDataJSON()
+      expect(threadId).toBe('storefront-assistant')
+      const messageId = 'storefront-reply'
+      const runId = 'storefront-run'
+      const events = [
+        { type: 'RUN_STARTED', threadId, runId },
+        { type: 'TEXT_MESSAGE_START', messageId, role: 'assistant' },
+        { type: 'TEXT_MESSAGE_CONTENT', messageId, delta: 'Local storefront reply' },
+        { type: 'TEXT_MESSAGE_END', messageId },
+        { type: 'RUN_FINISHED', threadId, runId },
+      ]
+      await route.fulfill({
+        contentType: 'text/event-stream',
+        body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''),
+      })
+    })
+    await page.getByRole('button', { name: 'AI Product Expert' }).click()
+    const input = page.getByPlaceholder('Ask about products, bundles, or where to start...')
+    await input.fill('What do you recommend?')
+    await input.press('Enter')
+    await expect(page.getByText('Local storefront reply', { exact: true })).toBeVisible()
+
+    const response = await request.post(`${fixture.url}/api/product-chat`, {
+      data: { messages: [] },
+    })
+    expect(response.status()).toBe(400)
+    expect(await response.json()).toEqual({ error: 'A threadId is required' })
   } finally {
     try {
       guards.assertClean()
