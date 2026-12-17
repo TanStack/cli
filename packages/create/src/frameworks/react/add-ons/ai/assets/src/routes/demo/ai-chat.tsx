@@ -56,8 +56,9 @@ function Messages({
 }) {
   const messagesContainerRef = useRef<HTMLDivElement>(null)
 
+  // Keep the newest message in view as messages arrive and stream in.
   useEffect(() => {
-    if (messagesContainerRef.current) {
+    if (messages.length && messagesContainerRef.current) {
       messagesContainerRef.current.scrollTop =
         messagesContainerRef.current.scrollHeight
     }
@@ -114,6 +115,7 @@ function Messages({
                       return (
                         <div
                           className="prose prose-sm min-w-0 max-w-none flex-1"
+                          // biome-ignore lint/suspicious/noArrayIndexKey: text parts have no id and are only appended while streaming
                           key={index}
                         >
                           <Streamdown>{part.content}</Streamdown>

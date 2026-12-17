@@ -26,8 +26,9 @@ function ChatLayout({ Messages, Input }: LayoutProps<typeof chatOptions>) {
   const chat = useChatContext()
   const scrollRef = useRef<HTMLDivElement>(null)
 
+  // Keep the newest message in view as messages arrive and stream in.
   useEffect(() => {
-    if (scrollRef.current) {
+    if (chat.messages.length && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
   }, [chat.messages])

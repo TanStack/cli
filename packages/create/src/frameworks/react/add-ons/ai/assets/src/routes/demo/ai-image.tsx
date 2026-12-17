@@ -174,6 +174,7 @@ function ImagePage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {images.map((image, index) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: generated images have no id and keep their order
                     <div key={index} className="relative group">
                       <img
                         src={getImageSrc(image)}

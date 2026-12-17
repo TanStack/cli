@@ -66,6 +66,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
         </h4>
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {recipe.ingredients.map((ing, idx) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: generated list items have no id and keep their order
             <li key={idx} className="demo-muted flex items-start gap-2">
               <span className="text-[var(--lagoon-deep)]">•</span>
               <span>
@@ -84,6 +85,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
         </h4>
         <ol className="space-y-3">
           {recipe.instructions.map((step, idx) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: generated list items have no id and keep their order
             <li key={idx} className="demo-muted flex gap-3">
               <span className="flex-shrink-0 w-6 h-6 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] text-[var(--sea-ink)] flex items-center justify-center text-sm font-medium">
                 {idx + 1}
@@ -102,6 +104,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
           </h4>
           <ul className="space-y-2">
             {recipe.tips.map((tip, idx) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: generated list items have no id and keep their order
               <li key={idx} className="demo-muted flex items-start gap-2">
                 <span className="text-[var(--lagoon-deep)]">*</span>
                 <span>{tip}</span>
