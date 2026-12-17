@@ -2,4 +2,4 @@
 '@tanstack/create': patch
 ---
 
-Attribute dependencies from add-on `package.json.ejs` templates that use EJS control flow, such as Biome, Drizzle, Prisma, Better Auth and Sentry.
+Capture add-on dependency attribution from rendered package templates. Pass `onAddOnDependencies` to `createApp` and give the resulting list to `computeAttribution` to include conditional dependencies and distinguish runtime dependencies from dev dependencies.

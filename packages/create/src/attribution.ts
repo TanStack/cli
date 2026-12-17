@@ -15,6 +15,8 @@ export interface AttributionInput {
   chosenAddOns: Array<AddOn>
   starter?: Starter
   files: Record<string, string>
+  /** Add-on contributions captured by createApp's onAddOnDependencies callback. */
+  addOnDependencies?: Array<DependencyAttribution>
 }
 
 export interface AttributionOutput {
@@ -136,24 +138,32 @@ function dependencyInjection(dep: DependencyAttribution): Injection {
   }
 }
 
-function parsePackageJSON(content: string | undefined):
-  | {
-      dependencies?: Record<string, unknown>
-      devDependencies?: Record<string, unknown>
-    }
-  | undefined {
-  if (!content) return undefined
-  try {
-    return JSON.parse(content)
-  } catch {
-    return undefined
+// createApp writes package.json with two-space indentation.
+function attributeGeneratedPackageLines(
+  lines: Array<string>,
+  dependencies: Array<DependencyAttribution>,
+  injectedLines: Map<number, Source>,
+) {
+  const sources = {
+    dependency: new Map<string, Source>(),
+    devDependency: new Map<string, Source>(),
   }
-}
+  for (const dep of dependencies) {
+    sources[dep.type].set(JSON.stringify(dep.name), dep)
+  }
 
-function templateKeys(template: string): Set<string> {
-  return new Set(
-    Array.from(template.matchAll(/"([^"<>]+)"\s*:/g), (match) => match[1]),
-  )
+  let type: DependencyAttribution['type'] | undefined
+  lines.forEach((line, index) => {
+    if (line.startsWith('  "')) {
+      type = undefined
+      if (line === '  "dependencies": {') type = 'dependency'
+      if (line === '  "devDependencies": {') type = 'devDependency'
+    }
+    if (!type) return
+    const key = /^ {4}("(?:[^"\\]|\\.)*"): /.exec(line)?.[1]
+    const source = key && sources[type].get(key)
+    if (source) injectedLines.set(index + 1, source)
+  })
 }
 
 export async function computeAttribution(
@@ -171,20 +181,8 @@ export async function computeAttribution(
       })),
   )
 
-  const generatedPackageJSON = parsePackageJSON(
-    Object.entries(files).find(
-      ([path]) => normalizePath(path.replace(/^\//, '')) === 'package.json',
-    )?.[1],
-  )
-  const generatedDeps: Array<
-    [Record<string, unknown> | undefined, DependencyAttribution['type']]
-  > = [
-    [generatedPackageJSON?.dependencies, 'dependency'],
-    [generatedPackageJSON?.devDependencies, 'devDependency'],
-  ]
-
   // Collect dependencies from add-ons (from packageAdditions or packageTemplate)
-  const dependencies: Array<DependencyAttribution> = chosenAddOns.flatMap(
+  const dependencies = input.addOnDependencies ?? chosenAddOns.flatMap(
     (addOn) => {
       const result: Array<DependencyAttribution> = []
       const source = { sourceId: addOn.id, sourceName: addOn.name }
@@ -213,18 +211,7 @@ export async function computeAttribution(
           )
           addDeps(tmpl.dependencies, 'dependency')
           addDeps(tmpl.devDependencies, 'devDependency')
-        } catch {
-          // EJS control flow makes the raw template invalid JSON. Attribute the
-          // packages it names using the versions in the generated package.json.
-          for (const name of templateKeys(addOn.packageTemplate)) {
-            for (const [deps, type] of generatedDeps) {
-              if (typeof deps?.[name] === 'string') {
-                result.push({ name, version: deps[name], type, ...source })
-                break
-              }
-            }
-          }
-        }
+        } catch {}
       }
 
       return result
@@ -234,7 +221,7 @@ export async function computeAttribution(
   // Build unified injection patterns from both integrations and dependencies
   const injections: Array<Injection> = [
     ...integrations.flatMap(integrationInjections),
-    ...dependencies.map(dependencyInjection),
+    ...(input.addOnDependencies ? [] : dependencies.map(dependencyInjection)),
   ]
 
   const attributedFiles: Record<string, AttributedFile> = {}
@@ -259,6 +246,10 @@ export async function computeAttribution(
           injectedLines.set(i + 1, inj.source)
         }
       })
+    }
+
+    if (input.addOnDependencies && normalizePath(filePath) === 'package.json') {
+      attributeGeneratedPackageLines(lines, dependencies, injectedLines)
     }
 
     attributedFiles[filePath] = {
