@@ -2,6 +2,7 @@
   "dependencies": {
     "better-auth": "^1.7.18"<% if (addOnEnabled.drizzle) { %>,
     "@better-auth/drizzle-adapter": "^1.7.18"<% } else if (addOnEnabled.prisma) { %>,
-    "@better-auth/prisma-adapter": "^1.7.18"<% } %>
+    "@better-auth/prisma-adapter": "^1.7.18"<% } %><% if (addOnOption['better-auth']?.github === 'mockatoo') { %>,
+    "@mockatoo/connect-better-auth": "^0.3.3"<% } %>
   }
 }

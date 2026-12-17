@@ -206,6 +206,9 @@ importers:
         specifier: ^3.24.2
         version: 3.24.3
     devDependencies:
+      '@mockatoo/mockatoo':
+        specifier: ^0.4.0
+        version: 0.4.0
       '@playwright/test':
         specifier: ^1.58.2
         version: 1.58.2
@@ -756,6 +759,11 @@ packages:
 
   '@microsoft/tsdoc@0.15.1':
     resolution: {integrity: sha512-4aErSrCR/On/e5G2hDP0wjooqDdauzEbIq8hIkIe5pXV0rtWJZvdCEKL0ykZxex+IxIwBp0eGeV48hQN07dXtw==}
+
+  '@mockatoo/mockatoo@0.4.0':
+    resolution: {integrity: sha512-hL1Fcj+ipPDkyZoWavUChBAXI/c/nD1vv3MJfDr6NT7yTwjWINuSG4xnYapdTYvYOrvuy9PV+BURpkp6Czf3wA==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@napi-rs/wasm-runtime@0.2.12':
     resolution: {integrity: sha512-ZVWUcfwY4E/yPitQJl481FjFo3K22D6qF0DuFH6Y/nbnE11GY5uguDxZMGXPQ8WQ0128MXQD7TnfHyK4oWoIJQ==}
@@ -3959,6 +3967,8 @@ snapshots:
       resolve: 1.22.11
 
   '@microsoft/tsdoc@0.15.1': {}
+
+  '@mockatoo/mockatoo@0.4.0': {}
 
   '@napi-rs/wasm-runtime@0.2.12':
     dependencies:
