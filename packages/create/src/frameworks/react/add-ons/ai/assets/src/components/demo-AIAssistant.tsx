@@ -19,6 +19,7 @@ export default function AIAssistant() {
   return (
     <div className="relative z-50">
       <button
+        type="button"
         onClick={() => showAIAssistant.setState((state) => !state)}
         className="demo-button w-full justify-between px-4 py-2.5"
       >

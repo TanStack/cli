@@ -138,6 +138,7 @@ function Messages({
                 {/* TTS button for assistant messages */}
                 {message.role === 'assistant' && textContent && (
                   <button
+                    type="button"
                     onClick={() =>
                       isPlaying
                         ? onStopSpeak()
@@ -202,6 +203,7 @@ function ChatPage() {
             {isLoading && (
               <div className="flex items-center justify-center">
                 <button
+                  type="button"
                   onClick={stop}
                   className="demo-button demo-button-danger"
                 >

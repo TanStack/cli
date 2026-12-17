@@ -105,6 +105,23 @@ test('@blocking builds the AI scaffold and streams a mocked chat without provide
     await expect(
       page.getByRole('heading', { name: 'Video Game Guitar', exact: true }),
     ).toBeVisible()
+
+    await page.goto(`${fixture.url}/demo/ai-image`)
+    await expect(page.getByRole('combobox', { name: 'Size' })).toBeVisible({
+      timeout: 5_000,
+    })
+    await expect(page.getByRole('spinbutton', { name: 'Count' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Prompt' })).toBeVisible()
+
+    await page.goto(`${fixture.url}/demo/ai-structured`)
+    await expect(page.getByRole('textbox', { name: 'Recipe Name' })).toBeVisible()
+    const quickPicks = page.getByRole('group', { name: 'Quick Picks' })
+    await expect(
+      quickPicks.getByRole('button', {
+        name: 'Homemade Margherita Pizza',
+        exact: true,
+      }),
+    ).toHaveAttribute('type', 'button')
   } finally {
     await fixture.stop()
     await fixture.cleanup()

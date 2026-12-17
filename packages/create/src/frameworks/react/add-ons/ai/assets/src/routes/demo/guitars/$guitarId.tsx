@@ -29,7 +29,9 @@ function RouteComponent() {
             <div className="text-2xl font-bold text-[var(--lagoon-deep)]">
               ${guitar.price}
             </div>
-            <button className="demo-button">Add to Cart</button>
+            <button type="button" className="demo-button">
+              Add to Cart
+            </button>
           </div>
         </section>
 
