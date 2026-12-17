@@ -89,7 +89,12 @@ test('@blocking builds the AI scaffold and streams a mocked chat without provide
     await assistantInput.fill('Hello from the floating assistant', {
       timeout: 7_000,
     })
+    await page.getByRole('button', { name: 'Close AI assistant' }).click()
+    await expect(assistantInput).toHaveCount(0)
+    await page.getByRole('button', { name: 'AI Assistant', exact: true }).click()
+    await expect(assistantInput).toHaveValue('Hello from the floating assistant')
     await assistantInput.press('Enter', { timeout: 7_000 })
+    await expect(assistantInput).toHaveValue('')
     await expect(
       page.getByText('Floating assistant reply', { exact: true }),
     ).toBeVisible()
