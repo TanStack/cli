@@ -78,3 +78,45 @@ export function verifyTypes() {
     }
   })
 }
+
+test('@blocking serves Elysia routes on Cloudflare Workers', async ({ page }) => {
+  const fixture = await createReactAppFixture({
+    appName: 'elysia-cloudflare',
+    addOns: ['elysia'],
+    deployment: 'cloudflare',
+    packageManager: 'npm',
+  })
+  try {
+    const valid = await page.request.post(
+      `${fixture.url}/api/demo/elysia/greet`,
+      { data: { name: 'TanStack' } },
+    )
+    expect(valid.status()).toBe(200)
+    expect(await valid.json()).toEqual({ message: 'Hello TanStack' })
+    const invalid = await page.request.post(
+      `${fixture.url}/api/demo/elysia/greet`,
+      { data: { name: 42 } },
+    )
+    expect(invalid.status()).toBe(422)
+
+    const malformed = await page.request.post(
+      `${fixture.url}/api/demo/elysia/greet`,
+      {
+        headers: { 'Content-Type': 'application/json' },
+        data: Buffer.from('{"name":'),
+      },
+    )
+    expect(malformed.status()).toBe(400)
+
+    for (const data of ['null', 'false', '0', '""']) {
+      const invalidJsonValue = await page.request.post(
+        `${fixture.url}/api/demo/elysia/greet`,
+        { headers: { 'Content-Type': 'application/json' }, data },
+      )
+      expect(invalidJsonValue.status()).toBe(422)
+    }
+  } finally {
+    await fixture.stop()
+    await fixture.cleanup()
+  }
+})
