@@ -98,6 +98,15 @@ test('@blocking serves Elysia routes on Cloudflare Workers', async ({ page }) =>
       { data: { name: 42 } },
     )
     expect(invalid.status()).toBe(422)
+
+    const malformed = await page.request.post(
+      `${fixture.url}/api/demo/elysia/greet`,
+      {
+        headers: { 'Content-Type': 'application/json' },
+        data: Buffer.from('{"name":'),
+      },
+    )
+    expect(malformed.status()).toBe(400)
   } finally {
     await fixture.stop()
     await fixture.cleanup()
