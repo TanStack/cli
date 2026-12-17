@@ -9,7 +9,7 @@ const execFileAsync = promisify(execFile)
 
 for (const framework of ['react', 'solid'] as const) {
   for (const bundler of ['vite', 'rsbuild'] as const) {
-    test(`@matrix builds, types and lints ${framework} ${bundler} with the Ultracite preset`, async ({ page }) => {
+    test(`@matrix builds, types and checks ${framework} ${bundler} with the Ultracite preset`, async ({ page }) => {
       const fixture = await createAppFixture({
         appName: `${framework}-${bundler}-ultracite`, framework, bundler,
         packageManager: bundler === 'vite' ? 'npm' : 'pnpm',
@@ -22,6 +22,7 @@ for (const framework of ['react', 'solid'] as const) {
           expect(pkg.devDependencies.oxlint).toBeUndefined()
           const config = JSON.parse(await readFile(join(appDir, 'biome.json'), 'utf8'))
           expect(config.extends).toEqual(['ultracite/biome/core', `ultracite/biome/${framework}`])
+          await execFileAsync('npm', ['run', 'check'], { cwd: appDir })
         },
       })
       const guards = attachRuntimeGuards(page, fixture.url)

@@ -1,3 +1,9 @@
+export function usesUltraciteBiome(
+  addOnOptions?: Partial<Record<string, Record<string, unknown>>>,
+) {
+  return addOnOptions?.biome?.preset === 'ultracite'
+}
+
 export function sortObject(
   obj: Record<string, string>,
 ): Record<string, string> {
