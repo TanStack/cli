@@ -144,12 +144,17 @@ function attributeGeneratedPackageLines(
   dependencies: Array<DependencyAttribution>,
   injectedLines: Map<number, Source>,
 ) {
+  // Key by the written name and version so a line a later add-on or the
+  // starter overrode is not credited to an add-on whose declaration lost.
   const sources = {
     dependency: new Map<string, Source>(),
     devDependency: new Map<string, Source>(),
   }
   for (const dep of dependencies) {
-    sources[dep.type].set(JSON.stringify(dep.name), dep)
+    sources[dep.type].set(
+      `${JSON.stringify(dep.name)}: ${JSON.stringify(dep.version)}`,
+      dep,
+    )
   }
 
   let type: DependencyAttribution['type'] | undefined
@@ -160,7 +165,9 @@ function attributeGeneratedPackageLines(
       if (line === '  "devDependencies": {') type = 'devDependency'
     }
     if (!type) return
-    const key = /^ {4}("(?:[^"\\]|\\.)*"): /.exec(line)?.[1]
+    const key = /^ {4}("(?:[^"\\]|\\.)*": "(?:[^"\\]|\\.)*"),?$/.exec(
+      line,
+    )?.[1]
     const source = key && sources[type].get(key)
     if (source) injectedLines.set(index + 1, source)
   })

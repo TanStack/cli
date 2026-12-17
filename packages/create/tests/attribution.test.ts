@@ -132,5 +132,39 @@ describe.each(['node', 'edge'] as const)(
       )
       expect(bySource('drizzle').map((dep) => dep.name)).not.toContain('mysql2')
     })
+
+    it('does not credit an add-on for a dependency line another source overrode', async () => {
+      const { attributedFiles, dependencies } = await generate(
+        runtime,
+        ['drizzle'],
+        { drizzle: { database: 'postgresql' } },
+      )
+      const manifest = attributedFiles['package.json']
+      const pgIndex = manifest.content
+        .split('\n')
+        .findIndex((line) => line.startsWith('    "pg":'))
+      expect(manifest.lineAttributions[pgIndex].sourceId).toBe('drizzle')
+
+      // Simulate a starter merged last that pins a different pg version.
+      const overridden = manifest.content.replace(
+        '"pg": "^8.16.3"',
+        '"pg": "^8.0.0"',
+      )
+      expect(overridden).not.toBe(manifest.content)
+      const { attributedFiles: after } = await computeAttribution({
+        framework:
+          runtime === 'edge' ? getFrameworkById('react')! : nodeFramework(),
+        chosenAddOns: await finalizeAddOns(
+          runtime === 'edge' ? getFrameworkById('react')! : nodeFramework(),
+          'file-router',
+          ['drizzle'],
+        ),
+        files: { 'package.json': overridden },
+        addOnDependencies: dependencies,
+      })
+      expect(after['package.json'].lineAttributions[pgIndex].sourceId).not.toBe(
+        'drizzle',
+      )
+    })
   },
 )
