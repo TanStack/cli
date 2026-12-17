@@ -1,7 +1,4 @@
 {
-  "engines": {
-    "node": ">=22.22.0"
-  },
   "scripts": {
     "start": "node .output/server/index.mjs"
   },

@@ -1,7 +1,4 @@
 {
-  "engines": {
-    "node": ">=22.22.0"
-  },
   "dependencies": {
     "nitro": "3.0.261211-rc"
   }

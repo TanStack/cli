@@ -174,7 +174,6 @@ describe('partner add-on scaffolds', () => {
         'nitro',
         '3.0.261211-rc',
       )
-      expect(packageJSON.engines).toEqual({ node: '>=22.22.0' })
       expect(packageJSON.dependencies).not.toHaveProperty('nitro-nightly')
       expect(Object.values(packageJSON.dependencies)).not.toContain(
         'npm:nitro-nightly@latest',
@@ -262,7 +261,6 @@ describe('partner add-on scaffolds', () => {
         'nitro',
         '3.0.261211-rc',
       )
-      expect(packageJSON.engines).toEqual({ node: '>=22.22.0' })
       expect(packageJSON.scripts.start).toBe('node .output/server/index.mjs')
       expect(renderYaml).toContain('name: tanstack-start-app')
       expect(renderYaml).toContain('buildCommand: pnpm install && pnpm build')
@@ -331,7 +329,6 @@ describe('partner add-on scaffolds', () => {
         'nitro',
         '3.0.261211-rc',
       )
-      expect(packageJSON.engines).toEqual({ node: '>=22.22.0' })
       expect(vercelJSON).toEqual({
         $schema: 'https://openapi.vercel.sh/vercel.json',
         framework: 'tanstack-start',
