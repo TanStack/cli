@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useStore } from '@tanstack/react-store'
 import { Store } from '@tanstack/store'
 
@@ -5,12 +6,14 @@ import { X, ChevronRight, BotIcon } from 'lucide-react'
 
 import { chatOptions } from '#/lib/demo-ai-hook'
 
+import { draftContext } from './ai/demo-ai-ui-context'
 import { useAppChat } from './ai/demo-chat-registry'
 
 export const showAIAssistant = new Store(false)
 
 export default function AIAssistant() {
   const isOpen = useStore(showAIAssistant, (state) => state)
+  const [input, setInput] = useState('')
   const chat = useAppChat({ threadId: chatOptions.threadId })
 
   return (
@@ -33,6 +36,8 @@ export default function AIAssistant() {
               AI Assistant
             </h3>
             <button
+              type="button"
+              aria-label="Close AI assistant"
               onClick={() => showAIAssistant.setState((state) => !state)}
               className="demo-muted transition-colors hover:text-[var(--sea-ink)]"
             >
@@ -40,7 +45,9 @@ export default function AIAssistant() {
             </button>
           </div>
 
-          <chat.AppChat />
+          <draftContext.Provider value={{ input, setInput }}>
+            <chat.AppChat />
+          </draftContext.Provider>
         </div>
       )}
     </div>
