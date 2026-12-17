@@ -48,3 +48,28 @@ function Probe() {
     }
   })
 }
+
+test('@blocking matches the document language to the Router-only Paraglide locale', async ({
+  page,
+}) => {
+  const fixture = await createAppFixture({
+    appName: 'react-router-paraglide',
+    framework: 'react',
+    routerOnly: true,
+    examples: true,
+    addOns: ['paraglide'],
+    packageManager: 'npm',
+  })
+  try {
+    await page.goto(`${fixture.url}/de/demo/i18n`)
+    await expect(page.getByText('Willkommen in deiner i18n-App.')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+
+    await page.getByRole('button', { name: 'EN', exact: true }).click()
+    await expect(page.getByText('Welcome to your i18n app.')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  } finally {
+    await fixture.stop()
+    await fixture.cleanup()
+  }
+})
