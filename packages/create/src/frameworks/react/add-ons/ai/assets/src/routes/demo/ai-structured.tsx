@@ -205,10 +205,14 @@ function StructuredPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div>
-            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+            <label
+              htmlFor="recipe-name"
+              className="mb-2 block text-sm font-medium text-[var(--sea-ink)]"
+            >
               Recipe Name
             </label>
             <input
+              id="recipe-name"
               type="text"
               value={recipeName}
               onChange={(e) => setRecipeName(e.target.value)}
@@ -217,13 +221,14 @@ function StructuredPage() {
               className="demo-input text-sm"
             />
 
-            <div className="mt-2">
-              <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+            <fieldset className="mt-2 min-w-0">
+              <legend className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
                 Quick Picks
-              </label>
+              </legend>
               <div className="flex flex-wrap gap-2">
                 {SAMPLE_RECIPES.map((name) => (
                   <button
+                    type="button"
                     key={name}
                     onClick={() => setRecipeName(name)}
                     disabled={isLoading}
@@ -233,12 +238,13 @@ function StructuredPage() {
                   </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
           </div>
 
           <div>
             <div className="grid grid-cols-2 gap-2">
               <button
+                type="button"
                 onClick={() => handleGenerate('oneshot')}
                 disabled={!canExecute}
                 className="demo-button"
@@ -246,6 +252,7 @@ function StructuredPage() {
                 One-Shot (Markdown)
               </button>
               <button
+                type="button"
                 onClick={() => handleGenerate('structured')}
                 disabled={!canExecute}
                 className="demo-button"
