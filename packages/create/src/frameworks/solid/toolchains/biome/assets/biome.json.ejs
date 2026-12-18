@@ -14,7 +14,15 @@
           }
         }
       }
-    }
+    }<% if (packageManager === 'pnpm') { %>,
+    {
+      "includes": ["pnpm-workspace.yaml"],
+      "yaml": {
+        "formatter": {
+          "quoteStyle": "single"
+        }
+      }
+    }<% } %>
   ],<% } %>
   "vcs": {
     "enabled": false,
