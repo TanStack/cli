@@ -7,7 +7,7 @@ const execFileAsync = promisify(execFile)
 
 for (const framework of ['react', 'solid'] as const) {
   for (const blank of [false, true]) {
-    test(`@blocking lints a ${blank ? 'blank' : 'standard'} ${framework} Biome app`, async () => {
+    test(`@blocking checks a ${blank ? 'blank' : 'standard'} ${framework} Biome app`, async () => {
       const fixture = await createReactAppFixture({
         appName: `${framework}-biome-${blank ? 'blank' : 'standard'}`,
         framework,
@@ -16,6 +16,12 @@ for (const framework of ['react', 'solid'] as const) {
         packageManager: 'pnpm',
         skipDevServer: true,
         runQualityGatesChecks: true,
+        afterCreate: async (appDir) => {
+          await execFileAsync('pnpm', ['run', 'check'], {
+            cwd: appDir,
+            timeout: 60_000,
+          })
+        },
       })
       try {
         await execFileAsync('pnpm', ['run', 'lint'], {

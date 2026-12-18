@@ -1,6 +1,6 @@
 <% if (!routerOnly) { ignoreFile() } %>
-import ReactDOM from 'react-dom/client'
 import { RouterProvider } from '@tanstack/react-router'
+import ReactDOM from 'react-dom/client'
 import { getRouter } from './router'
 <% if (addOnEnabled.paraglide) { %>import { getLocale } from '#/paraglide/runtime'
 <% } %>
@@ -14,7 +14,11 @@ updateDocumentLanguage()
 router.subscribe('onResolved', updateDocumentLanguage)
 <% } %>
 
-const rootElement = document.getElementById('app')!
+const rootElement = document.querySelector<HTMLElement>('#app')
+
+if (!rootElement) {
+  throw new Error('Missing app root element')
+}
 
 if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement)

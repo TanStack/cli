@@ -1,6 +1,8 @@
 import { resolve } from 'node:path'
+import { format } from 'prettier'
 
 import { CONFIG_FILE } from './constants.js'
+import { usesUltraciteBiome } from './utils.js'
 import { createDefaultEnvironment } from './environment.js'
 
 import type { Environment, Options } from './types.js'
@@ -37,10 +39,13 @@ export async function writeConfigFileToEnvironment(
   environment: Environment,
   options: Options,
 ) {
-  await environment.writeFile(
-    resolve(options.targetDir, CONFIG_FILE),
-    JSON.stringify(createPersistedOptions(options), null, 2),
-  )
+  const serialized = JSON.stringify(createPersistedOptions(options), null, 2)
+  const content =
+    usesUltraciteBiome(options.addOnOptions)
+      ? await format(serialized, { parser: 'json' })
+      : serialized
+
+  await environment.writeFile(resolve(options.targetDir, CONFIG_FILE), content)
 }
 
 export async function readConfigFileFromEnvironment(

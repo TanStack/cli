@@ -1,17 +1,18 @@
 <% if (bundler !== 'vite') { ignoreFile() } -%>
-import { defineConfig } from "vite";
+<% if (tailwind) { -%>
+import tailwindcss from "@tailwindcss/vite"
+<% } -%>
 <% const showDevtools = !blank || integrations.some((integration) => integration.type === 'devtools') -%>
 <% if (showDevtools) { -%>
 import { devtools } from '@tanstack/devtools-vite'
 <% } -%>
-<% if (tailwind) { -%>
-import tailwindcss from "@tailwindcss/vite"
-<% } -%>
-<% if (routerOnly) { %>
+<% if (routerOnly) { -%>
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
-<% } else { %>
+<% } else { -%>
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
-<% } %>
+<% } -%>
+import { defineConfig } from "vite";
+
 import solidPlugin from 'vite-plugin-solid';
 <% for(const integration of integrations.filter(i => i.type === 'vite-plugin')) { %><%- integrationImportContent(integration) %>
 <% } %>

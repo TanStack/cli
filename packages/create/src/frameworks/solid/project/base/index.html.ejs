@@ -1,13 +1,13 @@
-<% if (!routerOnly || bundler !== 'vite') { ignoreFile() } %>
+<% if (!routerOnly || bundler !== 'vite') { ignoreFile() } -%>
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title><%= projectName %></title>
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script src="/src/main.tsx" type="module"></script>
   </body>
 </html>

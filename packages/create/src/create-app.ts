@@ -173,7 +173,7 @@ async function writeFiles(
   )
   await environment.writeFile(
     resolve(options.targetDir, './package.json'),
-    JSON.stringify(packageJSON, null, 2),
+    `${JSON.stringify(packageJSON, null, 2)}\n`,
   )
   environment.finishStep('write-package-json', 'Package.json written')
   context.onAddOnDependencies?.(

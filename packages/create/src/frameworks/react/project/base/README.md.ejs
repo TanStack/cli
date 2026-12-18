@@ -16,9 +16,9 @@ Build the production app with:
 ```bash
 <%= getPackageManagerRunScript('build') %>
 ```
-<% for(const addon of addOns.filter(addon => addon.readme)) { %>
+<% for(const addon of addOns.filter(addon => addon.readme)) { -%>
 <%- addon.readmeIsEjs ? renderTemplate(addon.readme) : addon.readme %>
-<% } %>
+<% } -%>
 <% } else { -%>
 Welcome to your new TanStack Start app!
 
@@ -51,24 +51,26 @@ If you prefer not to use Tailwind CSS:
 2. Replace the Tailwind import in `src/styles.css` with your own styles
 3. Remove `<%= bundler === 'vite' ? 'tailwindcss()' : 'pluginTailwindcss()' %>` from the plugins array in `<%= bundler %>.config.ts`
 4. Remove `<%= bundler === 'vite' ? '@tailwindcss/vite' : '@rsbuild/plugin-tailwindcss' %>` and `tailwindcss` from `package.json`
-<% if (addOnEnabled.biome || addOnEnabled.eslint) { %>
+
+<% if (addOnEnabled.biome || addOnEnabled.eslint) { -%>
 ## Linting & Formatting
-<% if (addOnEnabled.biome) { %>
+
+<% if (addOnEnabled.biome) { -%>
 This project uses [Biome](https://biomejs.dev/) for linting and formatting. The following scripts are available:
-<% } %>
-<% if (addOnEnabled.eslint) { %>
+<% } -%>
+<% if (addOnEnabled.eslint) { -%>
 This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
-<% } %>
+<% } -%>
+
 ```bash
 <%= getPackageManagerRunScript('lint') %>
 <%= getPackageManagerRunScript('format') %>
 <%= getPackageManagerRunScript('check') %>
 ```
-<% } %>
-<% for(const addon of addOns.filter(addon => addon.readme)) { %>
+<% } -%>
+<% for(const addon of addOns.filter(addon => addon.readme)) { -%>
 <%- addon.readmeIsEjs ? renderTemplate(addon.readme) : addon.readme %>
-<% } %>
-
+<% } -%>
 ## Routing
 
 This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
@@ -86,13 +88,13 @@ Now that you have two routes you can use a `Link` component to navigate between 
 To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
 
 ```tsx
-import { Link } from "@tanstack/react-router";
+import { Link } from '@tanstack/react-router'
 ```
 
 Then anywhere in your JSX you can use it like so:
 
 ```tsx
-<Link to="/about">About</Link>
+const aboutLink = <Link to="/about">About</Link>
 ```
 
 This will create a link that will navigate to the `/about` route.
@@ -154,11 +156,11 @@ const getServerTime = createServerFn({
 // Use in a component
 function MyComponent() {
   const [time, setTime] = useState('')
-  
+
   useEffect(() => {
     getServerTime().then(setTime)
   }, [])
-  
+
   return <div>Server time: {time}</div>
 }
 ```
@@ -210,12 +212,12 @@ function PeopleComponent() {
 ```
 
 Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
+<% if (includeExamples) { -%>
 
-<% if (includeExamples) { %>
 # Demo files
 
 Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-<% } %>
+<% } -%>
 
 # Learn More
 

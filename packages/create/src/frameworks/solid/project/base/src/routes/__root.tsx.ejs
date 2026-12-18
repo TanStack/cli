@@ -1,6 +1,6 @@
 <% const showDevtools = !blank || integrations.some((integration) => integration.type === 'devtools') -%>
 <% if (routerOnly) { %>
-import { Outlet, createRootRoute } from '@tanstack/solid-router'
+import { createRootRoute, Outlet } from '@tanstack/solid-router'
 <% if (showDevtools) { %>
 import { TanStackRouterDevtools } from '@tanstack/solid-router-devtools'
 <% } %>
@@ -20,17 +20,16 @@ function RootComponent() {
   )
 }
 <% } else if (!includeExamples || blank) { %>
-import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/solid-router'
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/solid-router'
 <% if (showDevtools) { %>
 import { TanStackRouterDevtools } from '@tanstack/solid-router-devtools'
 <% } %>
 
 <% if (addOnEnabled['solid-ui']) { %>
 import "@fontsource/inter/400.css"
-<% } %>
-
-import { HydrationScript } from 'solid-js/web'
+<% } -%>
 import { Suspense } from 'solid-js'
+import { HydrationScript } from 'solid-js/web'
 
 <% for(const addOn of addOns) {
   for(const init of addOn.main?.initialize || []) { %>
@@ -70,15 +69,14 @@ function RootComponent() {
     );
 }
 <% } else { %>
-import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/solid-router'
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/solid-router'
 import { TanStackRouterDevtools } from '@tanstack/solid-router-devtools'
 
 <% if (addOnEnabled['solid-ui']) { %>
 import "@fontsource/inter/400.css"
-<% } %>
-
-import { HydrationScript } from 'solid-js/web'
+<% } -%>
 import { Suspense } from 'solid-js'
+import { HydrationScript } from 'solid-js/web'
 
 import Header from '../components/Header'
 <% for(const addOn of addOns) {
