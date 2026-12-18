@@ -125,12 +125,15 @@ function Messages({
                     // Guitar recommendation card
                     if (
                       part.type === 'tool-call' &&
+                      // Server tool calls such as getGuitars also arrive here with
+                      // output, but the inferred message type only knows client tools.
+                      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                       part.name === 'recommendGuitar' &&
                       part.output
                     ) {
                       return (
                         <div key={part.id} className="max-w-[80%] mx-auto">
-                          <GuitarRecommendation id={String(part.output?.id)} />
+                          <GuitarRecommendation id={String(part.output.id)} />
                         </div>
                       )
                     }
