@@ -123,14 +123,10 @@ function Messages({
                       )
                     }
                     // Guitar recommendation card
-                    if (
-                      part.type === 'tool-call' &&
-                      part.name === 'recommendGuitar' &&
-                      part.output
-                    ) {
+                    if (part.type === 'tool-call' && part.output) {
                       return (
                         <div key={part.id} className="max-w-[80%] mx-auto">
-                          <GuitarRecommendation id={String(part.output?.id)} />
+                          <GuitarRecommendation id={String(part.output.id)} />
                         </div>
                       )
                     }
