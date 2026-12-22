@@ -1,5 +1,12 @@
 # @tanstack/cli
 
+## 0.73.4
+
+### Patch Changes
+
+- Updated dependencies [[`0cc5a34`](https://github.com/TanStack/cli/commit/0cc5a34454405a557d9c5a3f8aba7b5099db25ca)]:
+  - @tanstack/create@0.72.4
+
 ## 0.73.3
 
 ### Patch Changes

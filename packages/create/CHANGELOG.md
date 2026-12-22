@@ -1,5 +1,11 @@
 # @tanstack/create
 
+## 0.72.4
+
+### Patch Changes
+
+- Install and run the local Intent CLI for opted-in scaffolds, seed exact dependency permissions only for fresh projects, and preserve existing projects' Intent policies and dependency versions when adding add-ons. ([#513](https://github.com/TanStack/cli/pull/513))
+
 ## 0.72.3
 
 ### Patch Changes
