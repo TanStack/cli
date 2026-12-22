@@ -488,6 +488,24 @@ describe('partner add-on scaffolds', () => {
     },
   )
 
+  it('generates Shopify server functions with the current Start validator API', async () => {
+    const output = await generateApp(createReactFrameworkDefinition(), ['shopify'], {
+      shopify: { customerAccount: 'enabled' },
+    })
+    const serverFunctionFiles = [
+      'src/server/shopify/cart.functions.ts',
+      'src/server/shopify/catalog.functions.ts',
+      'src/server/shopify/customer.functions.ts',
+    ]
+
+    for (const file of serverFunctionFiles) {
+      const source = output.files[file]
+      expect(source, file).toBeDefined()
+      expect(source, file).toContain('.validator(')
+      expect(source, file).not.toContain('.inputValidator(')
+    }
+  })
+
   it('uses Workers instrumentation instead of Node preload for Sentry on Cloudflare', async () => {
     const output = await generateApp(createReactFrameworkDefinition(), [
       'sentry',
