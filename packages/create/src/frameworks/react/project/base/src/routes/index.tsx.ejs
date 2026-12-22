@@ -5,7 +5,7 @@ export const Route = createFileRoute('/')({ component: Home })
 
 function Home() {
   return (
-    <main>
+    <main<% if (addOnEnabled.shadcn) { %> className="starter-home"<% } %>>
       <h1>Welcome to TanStack Start</h1>
       <p>
         Edit <code>src/routes/index.tsx</code> to get started.
