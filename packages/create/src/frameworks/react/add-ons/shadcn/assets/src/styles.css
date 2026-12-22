@@ -216,7 +216,7 @@ a:hover {
   color: #246f76;
 }
 
-:where(.page-wrap) code {
+:where(.page-wrap, .demo-page, .starter-home) code {
   font-size: 0.9em;
   border: 1px solid var(--line);
   background: color-mix(in oklab, var(--surface-strong) 82%, white 18%);
@@ -224,7 +224,7 @@ a:hover {
   padding: 2px 7px;
 }
 
-:where(.page-wrap) pre code {
+:where(.page-wrap, .demo-page, .starter-home) pre code {
   border: 0;
   background: transparent;
   padding: 0;
