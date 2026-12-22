@@ -1,5 +1,13 @@
 # create-start-app
 
+## 0.59.65
+
+### Patch Changes
+
+- Updated dependencies [[`9d9687a`](https://github.com/TanStack/cli/commit/9d9687a2e62b812c83401c90bf303cbeefe39d15)]:
+  - @tanstack/create@0.72.3
+  - @tanstack/cli@0.73.3
+
 ## 0.59.64
 
 ### Patch Changes
