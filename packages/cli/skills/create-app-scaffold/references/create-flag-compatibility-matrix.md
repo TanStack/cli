@@ -1,7 +1,5 @@
 # Create Flag Compatibility Matrix
 
-Targets `@tanstack/cli` v0.71.0.
-
 ## Compatibility
 
 | Flag | Works with normal create | Works with `--router-only` | Notes |
@@ -16,17 +14,15 @@ Targets `@tanstack/cli` v0.71.0.
 | `--blank` | yes | yes | Omits starter UI, examples, Tailwind, devtools, and test tooling unless an explicit integration requires them. Cannot be combined with a template, `--examples`, or `--tailwind`. |
 | `--tailwind` / `--no-tailwind` | deprecated/ignored | deprecated/ignored | Standard scaffolds enable Tailwind; use `--blank` for the supported minimal preset. |
 
-With `--build-tool rsbuild`, only toolchain catalog entries are compatible.
-Templates, deployments, and business/example add-ons are rejected. Built-in
-demo pages controlled by `--examples` remain available.
-
-Source: `packages/cli/src/command-line.ts:337`
+With `--build-tool rsbuild`, both modes support toolchains and built-in
+demo pages. Full Start projects also support one [deployment adapter](deployment-providers.md#rsbuild).
+Templates and `--add-ons` are unavailable with Rsbuild.
 
 ## Recommended command construction order
 
 1. Choose framework and build tool.
 2. Choose mode (`--router-only` or full scaffold).
-3. If using Vite full scaffold, resolve add-ons, template, and deployment.
+3. For full Start projects, choose a deployment supported by the build tool. With Vite, also resolve any template and add-ons.
 4. Add the toolchain and use `-y` only after flags are final.
 
 ## Safe presets
@@ -42,5 +38,5 @@ npx @tanstack/cli create app --blank --framework react --deployment cloudflare -
 npx @tanstack/cli create app --router-only --framework react --toolchain biome -y
 
 # Rsbuild preset
-npx @tanstack/cli create app --framework solid --build-tool rsbuild --toolchain biome -y
+npx @tanstack/cli create app --framework solid --build-tool rsbuild --deployment nitro --toolchain biome -y
 ```

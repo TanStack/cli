@@ -61,9 +61,8 @@ target is non-empty, also pass `--force` or the command exits without writing.
 
 Rsbuild Start projects support five deployment adapters through Nitro's
 experimental Rsbuild integration: `nitro`, `railway`, `render`, `vercel`,
-and `netlify`. Cloudflare remains Vite-only until Nitro's Rsbuild development
-runtime works with Workerd. Generated deployment projects require Node.js
->=22.22 and Rsbuild >=2.3. Router-only projects do not support deployment adapters.
+and `netlify`. These adapters require Node.js >=22.22 and Rsbuild >=2.3.
+Cloudflare requires Vite. Router-only projects do not support deployment adapters.
 
 ### Programmatic generation
 
