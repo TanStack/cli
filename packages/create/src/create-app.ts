@@ -22,7 +22,18 @@ import { setupIntent } from './integrations/intent.js'
 import { runSpecialSteps } from './special-steps/index.js'
 import { normalizeAndValidateBundlerOptions } from './build-tools.js'
 
-import type { Environment, FileBundleHandler, Options } from './types.js'
+import {
+  collectAddOnDependencies,
+  resolveAddOnDependencyVersions,
+} from './package-attribution.js'
+
+import type { CreateAppContext } from './package-attribution.js'
+import type {
+  DependencyAttribution,
+  Environment,
+  FileBundleHandler,
+  Options,
+} from './types.js'
 
 function stripExamplesFromOptions(options: Options): Options {
   const includeExamples =
@@ -70,7 +81,7 @@ function stripExamplesFromOptions(options: Options): Options {
 async function writeFiles(
   environment: Environment,
   options: Options,
-  context: { existingProject?: boolean } = {},
+  context: CreateAppContext,
 ) {
   const workspaceWasPresent = environment.exists(
     resolve(options.targetDir, 'pnpm-workspace.yaml'),
@@ -143,7 +154,16 @@ async function writeFiles(
     type: 'file',
     message: 'Writing package.json...',
   })
-  const packageJSON = await resolvePackageJSONLatest(createPackageJSON(options))
+  const contributions: Array<DependencyAttribution> = []
+  const unresolved = createPackageJSON(
+    options,
+    context.onAddOnDependencies
+      ? (addOn, manifest) => {
+          contributions.push(...collectAddOnDependencies(addOn, manifest))
+        }
+      : undefined,
+  )
+  const packageJSON = await resolvePackageJSONLatest(unresolved)
   await writePnpmWorkspace(
     environment,
     resolve(options.targetDir, 'pnpm-workspace.yaml'),
@@ -156,6 +176,9 @@ async function writeFiles(
     JSON.stringify(packageJSON, null, 2),
   )
   environment.finishStep('write-package-json', 'Package.json written')
+  context.onAddOnDependencies?.(
+    resolveAddOnDependencyVersions(contributions, unresolved, packageJSON),
+  )
 
   environment.startStep({
     id: 'write-config-file',
@@ -532,7 +555,7 @@ Please read the README.md file for information on ${readmeDescription}${errorSta
 export async function createApp(
   environment: Environment,
   options: Options,
-  context: { existingProject?: boolean; packageManagerVersion?: string } = {},
+  context: CreateAppContext = {},
 ) {
   validatePackageManagerSupport(options.packageManager, options.chosenAddOns)
   const effectiveOptions = stripExamplesFromOptions(normalizeAndValidateBundlerOptions(options))

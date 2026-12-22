@@ -40,7 +40,10 @@ export const Route = createFileRoute("/api/product-chat")({
 
         try {
           const body = await request.json();
-          const { messages } = body;
+          const { messages, threadId } = body;
+          if (typeof threadId !== "string" || !threadId.trim()) {
+            return Response.json({ error: "A threadId is required" }, { status: 400 });
+          }
 
           const adapter = anthropicText("claude-haiku-4-5");
 
@@ -53,6 +56,7 @@ export const Route = createFileRoute("/api/product-chat")({
             systemPrompts: [SYSTEM_PROMPT],
             agentLoopStrategy: maxIterations(5),
             messages,
+            threadId,
             abortController,
           });
 

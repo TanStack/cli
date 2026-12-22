@@ -130,7 +130,7 @@ describe('@tanstack/create/edge manifest', () => {
       expect(output.files).toHaveProperty('/rsbuild-app/rsbuild.config.ts')
       expect(output.files).not.toHaveProperty('/rsbuild-app/vite.config.ts')
       expect(output.files['/rsbuild-app/rsbuild.config.ts']).toContain("nitro({ preset: 'netlify' })")
-      expect(JSON.parse(output.files['/rsbuild-app/package.json']).dependencies.nitro).toBe('3.0.261103-rc')
+      expect(JSON.parse(output.files['/rsbuild-app/package.json']).dependencies.nitro).toBe('3.0.261211-rc')
       expect(output.files['/rsbuild-app/netlify.toml']).toContain('publish = "dist"')
       expect(JSON.parse(output.files['/rsbuild-app/.cta.json']).bundler).toBe(
         'rsbuild',
