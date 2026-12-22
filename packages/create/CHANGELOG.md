@@ -1,5 +1,13 @@
 # @tanstack/create
 
+## 0.72.1
+
+### Patch Changes
+
+- Upgrade Nitro to 3.0.261211-rc in the Nitro, Railway, Render, and Vercel deployment templates, so Vitest in generated apps exits right after the tests finish instead of waiting 10 seconds. ([#599](https://github.com/TanStack/cli/pull/599))
+
+- Use the current Start server function validator API in the generated Shopify storefront so new Shopify apps no longer fail with `inputValidator is not a function`. ([#596](https://github.com/TanStack/cli/pull/596))
+
 ## 0.72.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # create-tsrouter-app
 
+## 0.54.63
+
+### Patch Changes
+
+- Updated dependencies [[`c4f5817`](https://github.com/TanStack/cli/commit/c4f58170595852a916312f596967581baf2073a5), [`fff3139`](https://github.com/TanStack/cli/commit/fff313989f055e57b2abd7fdedb29d7a43e9f61c)]:
+  - @tanstack/create@0.72.1
+  - @tanstack/cli@0.73.1
+
 ## 0.54.62
 
 ### Patch Changes
