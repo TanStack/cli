@@ -54,6 +54,32 @@ test('@matrix lists toolchains and deployment adapters for Rsbuild', async () =>
   expect(addOns).not.toContainEqual(expect.objectContaining({ id: 'cloudflare' }))
 })
 
+test('@matrix hides Rsbuild deployments in router-only add-on queries', async () => {
+  const args = [
+    getRepoPath('packages/cli/dist/index.js'),
+    'create',
+    '--framework',
+    'React',
+    '--build-tool',
+    'rsbuild',
+    '--router-only',
+    '--json',
+  ]
+  const { stdout } = await execFileAsync(process.execPath, [
+    ...args,
+    '--list-add-ons',
+  ])
+  const addOns = JSON.parse(stdout) as Array<{ type: string }>
+
+  expect(addOns.length).toBeGreaterThan(0)
+  expect(addOns.every((addOn) => addOn.type === 'toolchain')).toBe(true)
+  await expect(
+    execFileAsync(process.execPath, [...args, '--addon-details', 'nitro']),
+  ).rejects.toMatchObject({
+    stdout: expect.stringContaining("Add-on 'nitro' not found"),
+  })
+})
+
 test('@matrix rejects an Rsbuild business add-on before creating a directory', async () => {
   const rootDir = await mkdtemp(join(tmpdir(), 'tanstack-rsbuild-conflict-'))
   const appName = 'invalid-rsbuild-app'

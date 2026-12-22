@@ -654,7 +654,11 @@ export function cli({
     }
 
     for (const warning of legacyCreateFlags.warnings) {
-      log.warn(warning)
+      if (options.json) {
+        console.warn(warning)
+      } else {
+        log.warn(warning)
+      }
     }
   }
 
@@ -670,11 +674,32 @@ export function cli({
         async (telemetry) => {
           validateCreateCommandOptions(options)
 
+          const cliOptions = {
+            projectName,
+            ...options,
+          } as CliOptions
+
+          if (defaultRouterOnly && cliOptions.routerOnly === undefined) {
+            cliOptions.routerOnly = true
+          }
+
+          if (
+            cliOptions.routerOnly !== true &&
+            cliOptions.template &&
+            ['file-router', 'typescript', 'tsx', 'javascript', 'js', 'jsx'].includes(
+              cliOptions.template.toLowerCase(),
+            ) &&
+            cliOptions.template.toLowerCase() !== 'file-router'
+          ) {
+            cliOptions.routerOnly = true
+          }
+
           if (options.listAddOns) {
             const addOns = await getAllAddOns(
               getFrameworkByName(options.framework || defaultFramework || 'React')!,
               defaultMode,
               options.buildTool,
+              cliOptions.routerOnly,
             )
             const visibleAddOns = addOns.filter((a) => !forcedAddOns.includes(a.id))
             telemetry.mergeProperties({
@@ -721,6 +746,7 @@ export function cli({
               getFrameworkByName(options.framework || defaultFramework || 'React')!,
               defaultMode,
               options.buildTool,
+              cliOptions.routerOnly,
             )
             const addOn =
               addOns.find((a) => a.id === options.addonDetails) ??
@@ -819,26 +845,6 @@ export function cli({
           if (options.devWatch) {
             await startDevWatchMode(projectName, options)
             return
-          }
-
-          const cliOptions = {
-            projectName,
-            ...options,
-          } as CliOptions
-
-          if (defaultRouterOnly && cliOptions.routerOnly === undefined) {
-            cliOptions.routerOnly = true
-          }
-
-          if (
-            cliOptions.routerOnly !== true &&
-            cliOptions.template &&
-            ['file-router', 'typescript', 'tsx', 'javascript', 'js', 'jsx'].includes(
-              cliOptions.template.toLowerCase(),
-            ) &&
-            cliOptions.template.toLowerCase() !== 'file-router'
-          ) {
-            cliOptions.routerOnly = true
           }
 
           if (options.framework) {

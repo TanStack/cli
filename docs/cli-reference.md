@@ -48,6 +48,7 @@ tanstack create my-app --framework Solid --build-tool rsbuild --router-only --bl
 tanstack create my-app --template https://example.com/template.json
 tanstack create my-app --template ecommerce
 tanstack create --list-add-ons --framework React --json
+tanstack create --build-tool rsbuild --router-only --list-add-ons --json
 tanstack create --addon-details drizzle --framework React --json
 ```
 
@@ -58,6 +59,9 @@ skill mappings for coding agents.
 Explicit add-ons and deployment adapters can add their own required files and
 dependencies. Add `-y` to use defaults for every remaining option; when the
 target is non-empty, also pass `--force` or the command exits without writing.
+
+`--list-add-ons` and `--addon-details` respect the selected build tool and
+`--router-only`. With `--json`, compatibility warnings go to stderr.
 
 Rsbuild Start projects support five deployment adapters through Nitro's
 experimental Rsbuild integration: `nitro`, `railway`, `render`, `vercel`,
