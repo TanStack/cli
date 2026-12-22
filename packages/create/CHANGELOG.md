@@ -1,5 +1,21 @@
 # @tanstack/create
 
+## 0.72.2
+
+### Patch Changes
+
+- Report failed dependency installation after adding an add-on and show how to retry it. ([#588](https://github.com/TanStack/cli/pull/588))
+
+- Exit with an error when `tanstack add` stops because the app has uncommitted Git changes. ([#587](https://github.com/TanStack/cli/pull/587))
+
+- Use `gpt-image-2.5-flare` instead of the retired `gpt-image-1` in the AI add-on's image generation route. ([#589](https://github.com/TanStack/cli/pull/589))
+
+- Update Paraglide add-on and correct message folder path in README ([#590](https://github.com/TanStack/cli/pull/590))
+
+- Scope starter code styles to page content so they do not obscure the Router Devtools panel. ([#608](https://github.com/TanStack/cli/pull/608))
+
+- Use Tailwind theme utilities while preserving existing scaffold color variables for add-ons and light and dark themes. ([#432](https://github.com/TanStack/cli/pull/432))
+
 ## 0.72.1
 
 ### Patch Changes
