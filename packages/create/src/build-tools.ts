@@ -38,6 +38,21 @@ export function resolveBundler(
   return bundler
 }
 
+export function usesRsbuildNitro(options: Options) {
+  return (
+    options.bundler === 'rsbuild' &&
+    options.chosenAddOns.some(
+      (addOn) =>
+        addOn.type === 'deployment' &&
+        addOn.integrations?.some(
+          (integration) =>
+            integration.type === 'rsbuild-plugin' &&
+            integration.runtime === 'nitro',
+        ),
+    )
+  )
+}
+
 export function isAddOnSupportedByBundler(
   addOn: Pick<AddOn, 'type' | 'integrations'>,
   bundlerId: string,

@@ -1,6 +1,7 @@
 import { renderForOptions } from './edge-render.js'
 import { formatCommand, sortObject } from './utils.js'
 import { getPackageManagerExecuteCommand } from './package-manager.js'
+import { usesRsbuildNitro } from './build-tools.js'
 import { mergePackageEngines } from './package-engines.js'
 
 import type { AddOn, Options } from './types.js'
@@ -107,6 +108,7 @@ export function createPackageJSON(
 ) {
   const packageManager = options.packageManager
   const bundler = options.bundler ?? 'vite'
+  const nitro = usesRsbuildNitro(options)
   const blank = options.projectPreset === 'blank'
   const includeDevtools =
     !blank ||
@@ -133,9 +135,7 @@ export function createPackageJSON(
   const additions: Array<Record<string, unknown> | undefined> = [
     options.framework.optionalPackages.typescript,
     options.framework.optionalPackages.bundlers?.[bundler],
-    options.chosenAddOns.some((addOn) => addOn.type === 'deployment')
-      ? options.framework.optionalPackages.bundlerDeployment?.[bundler]
-      : undefined,
+    nitro ? options.framework.optionalPackages.bundlerNitro?.[bundler] : undefined,
     includeDevtools ? options.framework.optionalPackages.devtools : undefined,
     includeDevtools
       ? options.framework.optionalPackages.bundlerDevtools?.[bundler]
@@ -163,6 +163,10 @@ export function createPackageJSON(
     (addition): addition is Record<string, unknown> => Boolean(addition),
   )) {
     packageJSON = mergePackageJSON(packageJSON, addition)
+  }
+
+  if (nitro) {
+    delete (packageJSON.dependencies as Record<string, string> | undefined)?.srvx
   }
 
   for (const addOn of options.chosenAddOns) {
@@ -225,14 +229,6 @@ export function createPackageJSON(
     | Record<string, string>
     | undefined
   const scripts = packageJSON.scripts as Record<string, string> | undefined
-
-  if (
-    bundler === 'rsbuild' &&
-    options.chosenAddOns.some((addOn) => addOn.type === 'deployment')
-  ) {
-    delete (packageJSON.dependencies as Record<string, string> | undefined)
-      ?.srvx
-  }
 
   if (options.routerOnly) {
     delete dependencies?.srvx

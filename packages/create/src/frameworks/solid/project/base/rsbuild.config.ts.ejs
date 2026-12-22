@@ -1,5 +1,6 @@
 <% if (bundler !== 'rsbuild') { ignoreFile() } -%>
 <% const deploymentPlugins = integrations.filter(i => i.type === 'rsbuild-plugin') -%>
+<% const usesNitro = deploymentPlugins.some(i => i.runtime === 'nitro') -%>
 import { defineConfig } from '@rsbuild/core'
 import { pluginBabel } from '@rsbuild/plugin-babel'
 import { pluginSolid } from '@rsbuild/plugin-solid'
@@ -37,7 +38,7 @@ export default defineConfig({
     }),
     pluginSolid(),
     <% if (tailwind) { %>pluginTailwindcss(),<% } %>
-    <% if (!routerOnly) { %>tanstackStart(<% if (deploymentPlugins.length) { %>{ rsbuild: { installDevServerMiddleware: false } }<% } %>),<% } %>
+    <% if (!routerOnly) { %>tanstackStart(<% if (usesNitro) { %>{ rsbuild: { installDevServerMiddleware: false } }<% } %>),<% } %>
     <% for (const integration of deploymentPlugins) { %><%- integrationImportCode(integration) %>,<% } %>
   ],
   <% if (routerOnly) { -%>

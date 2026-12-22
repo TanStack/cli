@@ -86,7 +86,7 @@
       }
     }
   },
-  "bundlerDeployment": {
+  "bundlerNitro": {
     "rsbuild": {
       "engines": {
         "node": ">=22.22.0"

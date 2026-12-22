@@ -18,6 +18,7 @@
     },
     {
       "type": "rsbuild-plugin",
+      "runtime": "nitro",
       "import": "import { nitro } from 'nitro/rsbuild'",
       "code": "nitro({ preset: 'netlify' })"
     }
