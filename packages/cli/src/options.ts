@@ -110,7 +110,7 @@ export async function promptForCreateOptions(
     process.exit(1)
   }
 
-  // Mode is always file-router (TanStack Start)
+  // Starters can override the default routing mode.
   options.mode = 'file-router'
   const template = cliOptions.template?.toLowerCase().trim()
   const isLegacyTemplate =
@@ -184,7 +184,7 @@ export async function promptForCreateOptions(
   } else if (showDeploymentOptions) {
     deployment = await selectDeployment(
       options.framework,
-      cliOptions.deployment,
+      options.mode,
       forcedDeployment,
       options.bundler,
     )

@@ -414,22 +414,19 @@ export async function promptForEnvVars(
 
 export async function selectDeployment(
   framework: Framework,
-  deployment?: string,
+  mode: string,
   forcedDeployment?: string,
   bundlerId?: string,
 ): Promise<string | undefined> {
   const deployments = new Set<AddOn>()
   let initialValue: string | undefined = undefined
   for (const addOn of orderAddOnsForPartnerPlacement(
-    getAllAddOns(framework, 'file-router', bundlerId)
+    getAllAddOns(framework, mode, bundlerId)
       .filter((addOn) => addOn.type === 'deployment')
       .sort((a, b) => a.name.localeCompare(b.name)),
     'deployment',
   )) {
     deployments.add(addOn)
-    if (deployment && addOn.id === deployment) {
-      return deployment
-    }
     if (forcedDeployment && addOn.id === forcedDeployment) {
       initialValue = addOn.id
     } else if (!initialValue && addOn.default) {

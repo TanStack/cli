@@ -1,5 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { resolve } from 'node:path'
+import { select } from '@clack/prompts'
 
 import { promptForAddOns, promptForCreateOptions } from '../src/options'
 import {
@@ -19,6 +20,7 @@ import type { Framework } from '@tanstack/create'
 
 import type { CliOptions } from '../src/types'
 
+vi.mock('@clack/prompts')
 vi.mock('../src/ui-prompts')
 vi.mock('../src/command-line', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/command-line')>()
@@ -50,6 +52,12 @@ beforeEach(() => {
         id: 'tanstack-chat',
         type: 'add-on',
         modes: ['file-router'],
+      },
+      {
+        id: 'code-host',
+        name: 'Code Host',
+        type: 'deployment',
+        modes: ['code-router'],
       },
       {
         id: 'cloudflare',
@@ -115,7 +123,7 @@ const baseCliOptions: CliOptions = {
   git: undefined,
 }
 
-function setBasicSpies() {
+function setBasicSpies(starterMode = 'file-router') {
   vi.spyOn(prompts, 'selectBundler').mockImplementation(async () => 'vite')
   vi.spyOn(commandLine, 'listTemplateChoices').mockImplementation(async () => [])
   vi
@@ -133,7 +141,7 @@ function setBasicSpies() {
         description: 'Blog template',
         type: 'starter',
         framework: 'react',
-        mode: 'file-router',
+        mode: starterMode,
         typescript: true,
         dependsOn: [],
         files: {},
@@ -195,9 +203,7 @@ describe('promptForCreateOptions', () => {
     expect(options?.projectName).toBe('override')
   })
 
-  //// Mode is always file-router (TanStack Start)
-
-  it('mode should always be file-router', async () => {
+  it('defaults to file-router without a starter', async () => {
     setBasicSpies()
 
     const options = await promptForCreateOptions(baseCliOptions, {})
@@ -242,6 +248,27 @@ describe('promptForCreateOptions', () => {
     )
   })
 
+  it('filters deployments by the routing mode of a custom Vite starter', async () => {
+    setBasicSpies('code-router')
+    const { selectDeployment } = await vi.importActual<typeof prompts>(
+      '../src/ui-prompts',
+    )
+    vi.mocked(prompts.selectDeployment).mockImplementationOnce(selectDeployment)
+    vi.mocked(select).mockResolvedValueOnce('code-host')
+
+    const options = await promptForCreateOptions(
+      { ...baseCliOptions, starter: 'blog' },
+      {},
+    )
+
+    const choices = vi.mocked(select).mock.calls[0][0].options
+    expect(choices.map((choice) => choice.value)).toEqual([
+      undefined,
+      'code-host',
+    ])
+    expect(options?.chosenAddOns.map((addOn) => addOn.id)).toEqual(['code-host'])
+  })
+
   it('selects Rsbuild before templates and skips unsupported prompts', async () => {
     setBasicSpies()
     vi.mocked(prompts.selectBundler).mockResolvedValue('rsbuild')
@@ -257,7 +284,7 @@ describe('promptForCreateOptions', () => {
     expect(prompts.selectTemplate).not.toHaveBeenCalled()
     expect(prompts.selectDeployment).toHaveBeenCalledWith(
       expect.anything(),
-      undefined,
+      'file-router',
       undefined,
       'rsbuild',
     )
