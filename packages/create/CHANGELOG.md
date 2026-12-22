@@ -1,5 +1,11 @@
 # @tanstack/create
 
+## 0.72.3
+
+### Patch Changes
+
+- Restore the header and footer in the React Router-only starter when examples are enabled. ([#426](https://github.com/TanStack/cli/pull/426))
+
 ## 0.72.2
 
 ### Patch Changes
