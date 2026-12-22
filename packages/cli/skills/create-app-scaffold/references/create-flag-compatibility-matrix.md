@@ -22,7 +22,7 @@ Templates and `--add-ons` are unavailable with Rsbuild.
 
 1. Choose framework and build tool.
 2. Choose mode (`--router-only` or full scaffold).
-3. For full Start projects, choose a deployment supported by the build tool. With Vite, also resolve any template and add-ons.
+3. For full Start projects, you can skip deployment or choose an adapter supported by the build tool. With Vite, also resolve any template and add-ons.
 4. Add the toolchain and use `-y` only after flags are final.
 
 ## Safe presets

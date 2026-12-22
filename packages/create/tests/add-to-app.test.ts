@@ -257,6 +257,35 @@ describe('writeFiles', () => {
     })
   })
 
+  it('rejects incompatible Node engines before writing or deleting any files', async () => {
+    const { environment } = createMemoryEnvironment('/foo')
+    await environment.writeFile(
+      '/foo/package.json',
+      JSON.stringify({ engines: { node: '<22' } }),
+    )
+    await environment.writeFile('/foo/old.txt', 'keep')
+    const write = vi.spyOn(environment, 'writeFile')
+    const remove = vi.spyOn(environment, 'deleteFile')
+
+    await expect(
+      writeFiles(
+        environment,
+        '/foo',
+        {
+          files: {
+            'rsbuild.config.ts': "import { nitro } from 'nitro/rsbuild'",
+            'package.json': JSON.stringify({ engines: { node: '>=22.22.0' } }),
+          },
+          deletedFiles: ['old.txt'],
+        },
+        true,
+      ),
+    ).rejects.toThrow('Incompatible engines.node requirements')
+
+    expect(write).not.toHaveBeenCalled()
+    expect(remove).not.toHaveBeenCalled()
+  })
+
   it('should handle package.json', async () => {
     const { environment, output } = createMemoryEnvironment('/foo')
     environment.startRun()
@@ -266,6 +295,7 @@ describe('writeFiles', () => {
         {
           name: 'test',
           version: '1.0.0',
+          engines: { node: '>=24.0.0' },
           scripts: {
             dev: 'echo "test"',
           },
@@ -284,6 +314,7 @@ describe('writeFiles', () => {
         files: {
           'package.json': JSON.stringify(
             {
+              engines: { node: '>=22.22.0' },
               scripts: {
                 test: 'echo "test"',
               },
@@ -305,6 +336,7 @@ describe('writeFiles', () => {
         {
           name: 'test',
           version: '1.0.0',
+          engines: { node: '>=24.0.0' },
           scripts: {
             dev: 'echo "test"',
             test: 'echo "test"',
