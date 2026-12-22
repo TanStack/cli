@@ -1,5 +1,21 @@
 # create-tanstack
 
+## 0.54.63
+
+### Patch Changes
+
+- Updated dependencies [[`c4f5817`](https://github.com/TanStack/cli/commit/c4f58170595852a916312f596967581baf2073a5), [`fff3139`](https://github.com/TanStack/cli/commit/fff313989f055e57b2abd7fdedb29d7a43e9f61c)]:
+  - @tanstack/create@0.72.1
+  - @tanstack/cli@0.73.1
+
+## 0.54.62
+
+### Patch Changes
+
+- Updated dependencies [[`5ef9f1f`](https://github.com/TanStack/cli/commit/5ef9f1fa36895ba8ddff00fb4497e2e7a966e227), [`be557e3`](https://github.com/TanStack/cli/commit/be557e337aa8b5ffa337e556474546b2614f8ade), [`4638535`](https://github.com/TanStack/cli/commit/4638535abc4a8ec230820a442bc6bfdafaa84ba3), [`15cb17b`](https://github.com/TanStack/cli/commit/15cb17b4382c5f82c0b46bbac524900ee949c4b3), [`22f300b`](https://github.com/TanStack/cli/commit/22f300bef1ed419152f86edbd5d1baed10f57e9c), [`24610aa`](https://github.com/TanStack/cli/commit/24610aae3d12a278bfd2f4ee2dd682469c678fc1), [`8308dc8`](https://github.com/TanStack/cli/commit/8308dc8a3ed3d3492b13193f2c119d7b6d40baeb), [`b3e1ab0`](https://github.com/TanStack/cli/commit/b3e1ab09743a475c6e61ee0f64e8b94b65f97828), [`82f31a6`](https://github.com/TanStack/cli/commit/82f31a6529a2d24344860bc2ec7a5d00ebed589b), [`6edbdd8`](https://github.com/TanStack/cli/commit/6edbdd8e6f6dbf97f02a55e74730a52b8ff479c3), [`81d3e99`](https://github.com/TanStack/cli/commit/81d3e99748f10daaf00561a5219fb55199b76668), [`f40a234`](https://github.com/TanStack/cli/commit/f40a234e4163906a3a4522c0074c55780224bee9), [`efb68bd`](https://github.com/TanStack/cli/commit/efb68bdfcf01fa6b52c7cfea1186061f219a3331), [`3058001`](https://github.com/TanStack/cli/commit/305800136e6a2e9fd1e660c749e4fc60221f5081), [`9fe6af8`](https://github.com/TanStack/cli/commit/9fe6af85b1c0029d8f3e244020ce2df25c6ee647), [`40e0043`](https://github.com/TanStack/cli/commit/40e0043707b23b498c6a32950404893817a6f2c3), [`6d6116b`](https://github.com/TanStack/cli/commit/6d6116b98eb134558abaff8849e120a12714b596), [`28cf758`](https://github.com/TanStack/cli/commit/28cf758bc3cfbbf03c35081a6a96a069223c4256), [`1a25242`](https://github.com/TanStack/cli/commit/1a252424fff8bae3fc68d427ac55097088899a7e), [`3074e0d`](https://github.com/TanStack/cli/commit/3074e0d72cc2a3975623763dd290c1139bcacf82), [`deae85f`](https://github.com/TanStack/cli/commit/deae85fb18bdf929c50223bf6fcfe1d08aa6c66a), [`d743ad7`](https://github.com/TanStack/cli/commit/d743ad77d814653e50d61d7863a00d2952503a37), [`d7f86f2`](https://github.com/TanStack/cli/commit/d7f86f27eede2c3b309b4986e37a1560946fc7c8), [`b42d225`](https://github.com/TanStack/cli/commit/b42d225b0070a91bcde79eaec4a59e31b37f889c), [`3c6ba4e`](https://github.com/TanStack/cli/commit/3c6ba4e01f5970c9e53d5b5e75a2fd372ddd3c23), [`d767e4c`](https://github.com/TanStack/cli/commit/d767e4c6364642ff66488828449f56c4f6253bd4), [`000d081`](https://github.com/TanStack/cli/commit/000d08101c381611c22b742e7d17d32a6f852a4d), [`7bd4230`](https://github.com/TanStack/cli/commit/7bd42308bcca1c27329b9d996143aa23b752e7ad), [`2690587`](https://github.com/TanStack/cli/commit/2690587e5220c55147f5d13bc4a73ef10d354544)]:
+  - @tanstack/create@0.72.0
+  - @tanstack/cli@0.73.0
+
 ## 0.54.61
 
 ### Patch Changes

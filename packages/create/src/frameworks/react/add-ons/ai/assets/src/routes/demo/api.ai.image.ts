@@ -35,7 +35,7 @@ export const Route = createFileRoute('/demo/api/ai/image')({
 
         try {
           const result = await generateImage({
-            adapter: openaiImage('gpt-image-1'),
+            adapter: openaiImage('gpt-image-2.5-flare'),
             threadId: crypto.randomUUID(),
             prompt,
             numberOfImages,
@@ -45,7 +45,7 @@ export const Route = createFileRoute('/demo/api/ai/image')({
           return new Response(
             JSON.stringify({
               images: result.images,
-              model: 'gpt-image-1',
+              model: 'gpt-image-2.5-flare',
             }),
             {
               status: 200,

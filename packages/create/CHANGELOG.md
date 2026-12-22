@@ -1,5 +1,84 @@
 # @tanstack/create
 
+## 0.72.1
+
+### Patch Changes
+
+- Upgrade Nitro to 3.0.261211-rc in the Nitro, Railway, Render, and Vercel deployment templates, so Vitest in generated apps exits right after the tests finish instead of waiting 10 seconds. ([#599](https://github.com/TanStack/cli/pull/599))
+
+- Use the current Start server function validator API in the generated Shopify storefront so new Shopify apps no longer fail with `inputValidator is not a function`. ([#596](https://github.com/TanStack/cli/pull/596))
+
+## 0.72.0
+
+### Minor Changes
+
+- Add an optional Ultracite preset to the Biome toolchain for React and Solid apps. Keep the existing recommended Biome configuration as the default. ([#585](https://github.com/TanStack/cli/pull/585))
+
+- Add a React Elysia and Eden Treaty integration with a same-origin typed API route and greeting demo. ([#573](https://github.com/TanStack/cli/pull/573))
+
+- Allow compatible add-ons during Router-only app creation, including interactive selection. Declare Router-only support explicitly and reject Start-dependent add-ons instead of silently dropping requested integrations. ([#584](https://github.com/TanStack/cli/pull/584))
+
+- Add the optional Themer integration for React Start, preserving saved light, dark and system preferences before hydration and across browser tabs. ([#569](https://github.com/TanStack/cli/pull/569))
+
+- Add a standalone Prettier toolchain for React and Solid apps, available with `--toolchain prettier` or `tanstack add prettier`. ([#571](https://github.com/TanStack/cli/pull/571))
+
+### Patch Changes
+
+- Make React apps generated with the AI add-on and the Biome toolchain pass `npm run lint`. Biome now parses Tailwind directives in CSS files, and the AI demo files no longer trip Biome's recommended rules. ([#605](https://github.com/TanStack/cli/pull/605))
+
+- Fix ESLint errors in generated React apps that use the AI or Store add-on. ([#606](https://github.com/TanStack/cli/pull/606))
+
+- Keep unsent text when closing and reopening the generated React app's AI assistant. ([#602](https://github.com/TanStack/cli/pull/602))
+
+- Rebuild the React AI add-on's floating "AI Assistant" on the ([#509](https://github.com/TanStack/cli/pull/509))
+  `@tanstack/ai-react/ui` `createChatHook` registry pattern. The assistant now
+  registers layout/message/input chrome plus text and `recommendGuitar` tool
+  components instead of hand-rolling message rendering, matching the newer
+  react-ui chat architecture. Behaviour and styling are unchanged; the guitar
+  recommendation card still renders inline.
+
+- Give the AI image and recipe demo controls accessible names and declare the button types in the AI demos. ([#604](https://github.com/TanStack/cli/pull/604))
+
+- Capture add-on dependency attribution from rendered package templates. Pass `onAddOnDependencies` to `createApp` and give the resulting list to `computeAttribution` to include conditional dependencies and distinguish runtime dependencies from dev dependencies. ([#603](https://github.com/TanStack/cli/pull/603))
+
+- Generate Better Auth tables and configure its adapter when Drizzle or Prisma is selected. ([#568](https://github.com/TanStack/cli/pull/568))
+
+  Require Better Auth 1.7.18 or newer so newly generated auth setups exclude the known vulnerable older versions.
+
+- Generate React and Solid starters that pass their Biome lint checks. Use Router's nonce-aware theme script helper in React and set the default document language in Solid. ([#570](https://github.com/TanStack/cli/pull/570))
+
+- Mark the generated PostgreSQL and MySQL `DATABASE_URL` for Drizzle and Prisma as a placeholder and link to setup docs. ([#595](https://github.com/TanStack/cli/pull/595))
+
+- Finish pending rebuild writes before dev watch removes its temporary directory during shutdown. ([#563](https://github.com/TanStack/cli/pull/563))
+
+- Fix generated Drizzle configuration types and use the current Start server function validator API. ([#566](https://github.com/TanStack/cli/pull/566))
+
+- Declare an empty favicon in React and Solid Start scaffolds so browsers do not request a missing favicon.ico. ([#583](https://github.com/TanStack/cli/pull/583))
+
+- Associate the generated React Form demo text field with its label so clicking the label focuses the input. ([#559](https://github.com/TanStack/cli/pull/559))
+
+- Configure the Paraglide add-on with TanStack Router URL rewrites and request-scoped server middleware. ([#503](https://github.com/TanStack/cli/pull/503))
+
+- Use `gemini-3.8-flash` instead of the retired `gemini-2.0-flash-exp` in the generated AI chat routes (AI add-on, resume and events examples). ([#562](https://github.com/TanStack/cli/pull/562))
+
+- Report a failed TanStack Intent setup without claiming that agent guidance was written. ([#561](https://github.com/TanStack/cli/pull/561))
+
+- Replace the deprecated Neon Vite plugin with explicit database setup instructions, keeping app startup free of automatic database provisioning. ([#581](https://github.com/TanStack/cli/pull/581))
+
+- Match the React Biome configuration schema to the installed Biome version. ([#427](https://github.com/TanStack/cli/pull/427))
+
+- Set the document language to the active Paraglide locale in generated React Router apps. ([#601](https://github.com/TanStack/cli/pull/601))
+
+- Generate a Workers server entry for the React Sentry add-on when targeting Cloudflare. Update the Neon demo to use the current Start validator API. ([#567](https://github.com/TanStack/cli/pull/567))
+
+- Generate valid build and development scripts for React apps with the Sentry add-on and fix the demo route’s error type. ([#560](https://github.com/TanStack/cli/pull/560))
+
+- Update the generated React Table demo to use the v9 APIs for filtering, sorting, and pagination. ([#565](https://github.com/TanStack/cli/pull/565))
+
+- Allow Tailwind box-sizing utilities to override the default reset in generated React and Solid apps. ([#564](https://github.com/TanStack/cli/pull/564))
+
+- Declare the router core peer dependency when React or Solid router devtools are included in a generated app. ([#482](https://github.com/TanStack/cli/pull/482))
+
 ## 0.71.15
 
 ### Patch Changes

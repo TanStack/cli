@@ -8,6 +8,7 @@ test('@matrix creates a React router-only app and navigates every internal link'
   const fixture = await createReactAppFixture({
     appName: 'react-router-only-smoke-app',
     routerOnly: true,
+    examples: true,
   })
   const guards = attachRuntimeGuards(page, fixture.url)
 

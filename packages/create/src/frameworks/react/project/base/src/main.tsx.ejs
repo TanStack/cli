@@ -2,8 +2,17 @@
 import ReactDOM from 'react-dom/client'
 import { RouterProvider } from '@tanstack/react-router'
 import { getRouter } from './router'
-
+<% if (addOnEnabled.paraglide) { %>import { getLocale } from '#/paraglide/runtime'
+<% } %>
 const router = getRouter()
+<% if (addOnEnabled.paraglide) { %>
+function updateDocumentLanguage() {
+  document.documentElement.lang = getLocale()
+}
+
+updateDocumentLanguage()
+router.subscribe('onResolved', updateDocumentLanguage)
+<% } %>
 
 const rootElement = document.getElementById('app')!
 

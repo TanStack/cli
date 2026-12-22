@@ -15,6 +15,8 @@ export interface AttributionInput {
   chosenAddOns: Array<AddOn>
   starter?: Starter
   files: Record<string, string>
+  /** Add-on contributions captured by createApp's onAddOnDependencies callback. */
+  addOnDependencies?: Array<DependencyAttribution>
 }
 
 export interface AttributionOutput {
@@ -136,6 +138,41 @@ function dependencyInjection(dep: DependencyAttribution): Injection {
   }
 }
 
+// createApp writes package.json with two-space indentation.
+function attributeGeneratedPackageLines(
+  lines: Array<string>,
+  dependencies: Array<DependencyAttribution>,
+  injectedLines: Map<number, Source>,
+) {
+  // Key by the written name and version so a line a later add-on or the
+  // starter overrode is not credited to an add-on whose declaration lost.
+  const sources = {
+    dependency: new Map<string, Source>(),
+    devDependency: new Map<string, Source>(),
+  }
+  for (const dep of dependencies) {
+    sources[dep.type].set(
+      `${JSON.stringify(dep.name)}: ${JSON.stringify(dep.version)}`,
+      dep,
+    )
+  }
+
+  let type: DependencyAttribution['type'] | undefined
+  lines.forEach((line, index) => {
+    if (line.startsWith('  "')) {
+      type = undefined
+      if (line === '  "dependencies": {') type = 'dependency'
+      if (line === '  "devDependencies": {') type = 'devDependency'
+    }
+    if (!type) return
+    const key = /^ {4}("(?:[^"\\]|\\.)*": "(?:[^"\\]|\\.)*"),?$/.exec(
+      line,
+    )?.[1]
+    const source = key && sources[type].get(key)
+    if (source) injectedLines.set(index + 1, source)
+  })
+}
+
 export async function computeAttribution(
   input: AttributionInput,
 ): Promise<AttributionOutput> {
@@ -152,7 +189,7 @@ export async function computeAttribution(
   )
 
   // Collect dependencies from add-ons (from packageAdditions or packageTemplate)
-  const dependencies: Array<DependencyAttribution> = chosenAddOns.flatMap(
+  const dependencies = input.addOnDependencies ?? chosenAddOns.flatMap(
     (addOn) => {
       const result: Array<DependencyAttribution> = []
       const source = { sourceId: addOn.id, sourceName: addOn.name }
@@ -191,7 +228,7 @@ export async function computeAttribution(
   // Build unified injection patterns from both integrations and dependencies
   const injections: Array<Injection> = [
     ...integrations.flatMap(integrationInjections),
-    ...dependencies.map(dependencyInjection),
+    ...(input.addOnDependencies ? [] : dependencies.map(dependencyInjection)),
   ]
 
   const attributedFiles: Record<string, AttributedFile> = {}
@@ -216,6 +253,10 @@ export async function computeAttribution(
           injectedLines.set(i + 1, inj.source)
         }
       })
+    }
+
+    if (input.addOnDependencies && normalizePath(filePath) === 'package.json') {
+      attributeGeneratedPackageLines(lines, dependencies, injectedLines)
     }
 
     attributedFiles[filePath] = {

@@ -1,7 +1,11 @@
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { expect, test } from '@playwright/test'
 import { createAppFixture, optimizePageForFastE2E } from './helpers'
 
-test('@blocking builds the AI scaffold and streams a mocked chat without provider calls', async ({
+const execFileAsync = promisify(execFile)
+
+test('@blocking builds and lints the AI scaffold and streams a mocked chat without provider calls', async ({
   page,
 }) => {
   const fixture = await createAppFixture({
@@ -9,9 +13,11 @@ test('@blocking builds the AI scaffold and streams a mocked chat without provide
     framework: 'react',
     packageManager: 'npm',
     addOns: ['ai'],
+    toolchain: 'eslint',
     runQualityGatesChecks: true,
   })
   try {
+    await execFileAsync('npm', ['run', 'lint'], { cwd: fixture.appDir })
     const invalid = await page.request.post(`${fixture.url}/demo/api/ai/chat`, {
       data: { messages: [] },
     })
@@ -89,7 +95,12 @@ test('@blocking builds the AI scaffold and streams a mocked chat without provide
     await assistantInput.fill('Hello from the floating assistant', {
       timeout: 7_000,
     })
+    await page.getByRole('button', { name: 'Close AI assistant' }).click()
+    await expect(assistantInput).toHaveCount(0)
+    await page.getByRole('button', { name: 'AI Assistant', exact: true }).click()
+    await expect(assistantInput).toHaveValue('Hello from the floating assistant')
     await assistantInput.press('Enter', { timeout: 7_000 })
+    await expect(assistantInput).toHaveValue('')
     await expect(
       page.getByText('Floating assistant reply', { exact: true }),
     ).toBeVisible()
@@ -100,6 +111,23 @@ test('@blocking builds the AI scaffold and streams a mocked chat without provide
     await expect(
       page.getByRole('heading', { name: 'Video Game Guitar', exact: true }),
     ).toBeVisible()
+
+    await page.goto(`${fixture.url}/demo/ai-image`)
+    await expect(page.getByRole('combobox', { name: 'Size' })).toBeVisible({
+      timeout: 5_000,
+    })
+    await expect(page.getByRole('spinbutton', { name: 'Count' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Prompt' })).toBeVisible()
+
+    await page.goto(`${fixture.url}/demo/ai-structured`)
+    await expect(page.getByRole('textbox', { name: 'Recipe Name' })).toBeVisible()
+    const quickPicks = page.getByRole('group', { name: 'Quick Picks' })
+    await expect(
+      quickPicks.getByRole('button', {
+        name: 'Homemade Margherita Pizza',
+        exact: true,
+      }),
+    ).toHaveAttribute('type', 'button')
   } finally {
     await fixture.stop()
     await fixture.cleanup()
