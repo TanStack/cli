@@ -6,7 +6,7 @@ import { configureIntentPolicy } from '../src/intent-policy.js'
 import { intentProjectCases } from './fixtures/intent-project.js'
 
 describe.each([createMemoryEnvironment, createEdgeMemoryEnvironment])(
-  'Intent 0.5.6 project boundaries with environment %#',
+  'Intent project boundaries with environment %#',
   (createEnvironment) => {
     it.each(intentProjectCases)('$name', async ({ files, expected }) => {
       const { environment } = createEnvironment()

@@ -172,7 +172,7 @@ describe('partner add-on scaffolds', () => {
 
       expect(packageJSON.dependencies).toHaveProperty(
         'nitro',
-        '3.0.260610-beta',
+        '3.0.261211-rc',
       )
       expect(packageJSON.dependencies).not.toHaveProperty('nitro-nightly')
       expect(Object.values(packageJSON.dependencies)).not.toContain(
@@ -259,7 +259,7 @@ describe('partner add-on scaffolds', () => {
 
       expect(packageJSON.dependencies).toHaveProperty(
         'nitro',
-        '3.0.260610-beta',
+        '3.0.261211-rc',
       )
       expect(packageJSON.scripts.start).toBe('node .output/server/index.mjs')
       expect(renderYaml).toContain('name: tanstack-start-app')
@@ -327,7 +327,7 @@ describe('partner add-on scaffolds', () => {
       ])
       expect(packageJSON.dependencies).toHaveProperty(
         'nitro',
-        '3.0.260610-beta',
+        '3.0.261211-rc',
       )
       expect(vercelJSON).toEqual({
         $schema: 'https://openapi.vercel.sh/vercel.json',
@@ -409,6 +409,40 @@ describe('partner add-on scaffolds', () => {
     },
   )
 
+  it.each([
+    ['drizzle', 'postgresql', 'orm.drizzle.team/docs/get-started-postgresql'],
+    ['drizzle', 'mysql', 'orm.drizzle.team/docs/mysql/get-started-mysql'],
+    ['prisma', 'postgres', 'prisma.io/docs/orm/reference/connection-urls'],
+    ['prisma', 'mysql', 'prisma.io/docs/orm/reference/connection-urls'],
+  ])(
+    'marks the %s %s DATABASE_URL as a placeholder',
+    async (addOn, database, docsUrl) => {
+      const output = await generateApp(
+        createReactFrameworkDefinition(),
+        [addOn],
+        { [addOn]: { database } },
+      )
+      const env = output.files['.env.local']
+
+      expect(env).toContain('DATABASE_URL=')
+      expect(env).toContain('# Placeholder: replace with a real database')
+      expect(env).toContain(docsUrl)
+    },
+  )
+
+  it.each(['drizzle', 'prisma'])(
+    'does not mark the %s SQLite DATABASE_URL as a placeholder',
+    async (addOn) => {
+      const output = await generateApp(
+        createReactFrameworkDefinition(),
+        [addOn],
+        { [addOn]: { database: 'sqlite' } },
+      )
+
+      expect(output.files['.env.local']).not.toContain('Placeholder')
+    },
+  )
+
   it('generates a URL-driven, env-aware Prisma MySQL setup', async () => {
     const output = await generateApp(
       createReactFrameworkDefinition(),
@@ -453,6 +487,24 @@ describe('partner add-on scaffolds', () => {
       expect(pnpmWorkspace).toContain('workerd: true')
     },
   )
+
+  it('generates Shopify server functions with the current Start validator API', async () => {
+    const output = await generateApp(createReactFrameworkDefinition(), ['shopify'], {
+      shopify: { customerAccount: 'enabled' },
+    })
+    const serverFunctionFiles = [
+      'src/server/shopify/cart.functions.ts',
+      'src/server/shopify/catalog.functions.ts',
+      'src/server/shopify/customer.functions.ts',
+    ]
+
+    for (const file of serverFunctionFiles) {
+      const source = output.files[file]
+      expect(source, file).toBeDefined()
+      expect(source, file).toContain('.validator(')
+      expect(source, file).not.toContain('.inputValidator(')
+    }
+  })
 
   it('uses Workers instrumentation instead of Node preload for Sentry on Cloudflare', async () => {
     const output = await generateApp(createReactFrameworkDefinition(), [

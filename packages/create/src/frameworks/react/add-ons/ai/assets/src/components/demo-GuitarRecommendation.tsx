@@ -31,6 +31,7 @@ export default function GuitarRecommendation({ id }: { id: string }) {
             ${guitar.price}
           </div>
           <button
+            type="button"
             onClick={() => {
               navigate({
                 to: '/demo/guitars/$guitarId',

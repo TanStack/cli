@@ -1,4 +1,3 @@
-import { readIntentConfigManifests } from './intent-project.js'
 import { joinPaths, normalizePath } from './edge-path.js'
 import type { Environment } from './types.js'
 
@@ -57,6 +56,7 @@ export async function configureIntentPolicy(
       : {})
   preserveIntentConfiguration(packageJSON, existing)
 
+  const { readIntentConfigManifests } = await import('./intent-project.js')
   const manifests = await readIntentConfigManifests(
     environment,
     dir,

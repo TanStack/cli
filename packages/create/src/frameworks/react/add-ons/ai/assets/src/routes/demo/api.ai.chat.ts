@@ -50,7 +50,7 @@ export const Route = createFileRoute('/demo/api/ai/chat')({
 
           // Determine the best available provider
           let provider: 'anthropic' | 'openai' | 'gemini' | 'ollama' = 'ollama'
-          let model: string = 'mistral:7b'
+          let model = 'mistral:7b'
           if (process.env.ANTHROPIC_API_KEY) {
             provider = 'anthropic'
             model = 'claude-haiku-4-5'

@@ -20,7 +20,18 @@ import {
 } from './package-manager.js'
 import { normalizeAndValidateBundlerOptions } from './build-tools.js'
 
-import type { Environment, FileBundleHandler, Options } from './types.js'
+import {
+  collectAddOnDependencies,
+  resolveAddOnDependencyVersions,
+} from './package-attribution.js'
+
+import type { CreateAppContext } from './package-attribution.js'
+import type {
+  DependencyAttribution,
+  Environment,
+  FileBundleHandler,
+  Options,
+} from './types.js'
 
 function stripExamplesFromOptions(options: Options): Options {
   const includeExamples =
@@ -68,7 +79,7 @@ function stripExamplesFromOptions(options: Options): Options {
 async function writeFiles(
   environment: Environment,
   options: Options,
-  context: { existingProject?: boolean } = {},
+  context: CreateAppContext,
 ) {
   const packageJsonPath = joinPaths(options.targetDir, 'package.json')
   let existingPackageJSON: Record<string, any> = {}
@@ -158,11 +169,19 @@ async function writeFiles(
     type: 'file',
     message: 'Writing package.json...',
   })
-  const generatedPackageJSON = createPackageJSON(options)
+  const contributions: Array<DependencyAttribution> = []
+  const unresolved = createPackageJSON(
+    options,
+    context.onAddOnDependencies
+      ? (addOn, manifest) => {
+          contributions.push(...collectAddOnDependencies(addOn, manifest))
+        }
+      : undefined,
+  )
   if (options.intent) {
-    preserveIntentConfiguration(generatedPackageJSON, existingPackageJSON)
+    preserveIntentConfiguration(unresolved, existingPackageJSON)
   }
-  const packageJSON = await resolvePackageJSONLatest(generatedPackageJSON)
+  const packageJSON = await resolvePackageJSONLatest(unresolved)
   if (options.intent && intentPolicyError === undefined) {
     try {
       await configureIntentPolicy(
@@ -187,6 +206,9 @@ async function writeFiles(
     JSON.stringify(packageJSON, null, 2),
   )
   environment.finishStep('write-package-json', 'Package.json written')
+  context.onAddOnDependencies?.(
+    resolveAddOnDependencyVersions(contributions, unresolved, packageJSON),
+  )
 
   environment.startStep({
     id: 'write-config-file',
@@ -732,7 +754,7 @@ Please read the README.md file for information on ${readmeDescription}${errorSta
 export async function createApp(
   environment: Environment,
   options: Options,
-  context: { existingProject?: boolean; packageManagerVersion?: string } = {},
+  context: CreateAppContext = {},
 ) {
   validatePackageManagerSupport(options.packageManager, options.chosenAddOns)
   const effectiveOptions = stripExamplesFromOptions(normalizeAndValidateBundlerOptions(options))

@@ -17,11 +17,11 @@ function workspacePatterns(value: unknown, nestedKey?: string): boolean {
   ) {
     throw new TypeError('Workspace patterns must be an array of strings')
   }
-  // Like Intent 0.5.6, even an empty array declares a workspace root.
+  // Like Intent, even an empty array declares a workspace root.
   return true
 }
 
-/** Match Intent 0.5.6 project-context/workspace-patterns and getConfigDirs.
+/** Match Intent workspace discovery and its configuration directory boundary.
  * The scaffold target will own the generated package.json, including before
  * that file exists. Workspace discovery is independent of membership globs.
  */
@@ -60,27 +60,29 @@ export async function readIntentConfigManifests(
       } else if (!environment.exists(path)) {
         continue
       }
+      let workspaceConfig: unknown = manifest
+      if (source !== 'package.json') {
+        const content = await environment.readFile(path)
+        if (source === 'pnpm-workspace.yaml') {
+          workspaceConfig = parseYaml(content)
+        } else {
+          const errors: Array<ParseError> = []
+          workspaceConfig = parseJsonc(content, errors, {
+            allowTrailingComma: true,
+          })
+          if (errors.length) throw new SyntaxError(`Invalid JSONC in ${path}`)
+        }
+      }
+      // Intent treats an unreadable or unparseable workspace as an error, but
+      // warns and continues when the parsed document has invalid patterns.
       try {
         if (source === 'package.json') {
           isWorkspace = workspacePatterns(manifest.workspaces, 'packages')
-        } else {
-          const content = await environment.readFile(path)
-          let value: unknown
-          if (source === 'pnpm-workspace.yaml') {
-            value = parseYaml(content)
-          } else {
-            const errors: Array<ParseError> = []
-            value = parseJsonc(content, errors, { allowTrailingComma: true })
-            if (errors.length) throw new SyntaxError(`Invalid JSONC in ${path}`)
-          }
+        } else if (isRecord(workspaceConfig)) {
           isWorkspace =
-            isRecord(value) &&
-            workspacePatterns(
-              source === 'pnpm-workspace.yaml'
-                ? value.packages
-                : value.workspace,
-              source === 'pnpm-workspace.yaml' ? undefined : 'members',
-            )
+            source === 'pnpm-workspace.yaml'
+              ? workspacePatterns(workspaceConfig.packages)
+              : workspacePatterns(workspaceConfig.workspace, 'members')
         }
       } catch (error) {
         environment.warn(

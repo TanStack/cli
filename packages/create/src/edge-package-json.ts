@@ -2,7 +2,7 @@ import { renderForOptions } from './edge-render.js'
 import { formatCommand, sortObject } from './utils.js'
 import { getPackageManagerExecuteCommand } from './package-manager.js'
 
-import type { Options } from './types.js'
+import type { AddOn, Options } from './types.js'
 
 export function mergePackageJSON(
   packageJSON: Record<string, unknown>,
@@ -94,7 +94,10 @@ export function mergePackageJSON(
   return mergedPackageJSON
 }
 
-export function createPackageJSON(options: Options) {
+export function createPackageJSON(
+  options: Options,
+  onAddOnPackage?: (addOn: AddOn, manifest: Record<string, unknown>) => void,
+) {
   const packageManager = options.packageManager
   const bundler = options.bundler ?? 'vite'
   const blank = options.projectPreset === 'blank'
@@ -194,6 +197,7 @@ export function createPackageJSON(options: Options) {
       }
     }
 
+    if (addOnPackageJSON) onAddOnPackage?.(addOn, addOnPackageJSON)
     packageJSON = mergePackageJSON(packageJSON, addOnPackageJSON)
   }
 

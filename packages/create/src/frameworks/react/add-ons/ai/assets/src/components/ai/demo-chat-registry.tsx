@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { createChatHook } from '@tanstack/ai-react/ui'
 import type {
   LayoutProps,
@@ -15,6 +15,7 @@ import GuitarRecommendation from '#/components/demo-GuitarRecommendation'
 
 import {
   chatContext,
+  draftContext,
   interruptContext,
   partContext,
 } from './demo-ai-ui-context'
@@ -25,8 +26,9 @@ function ChatLayout({ Messages, Input }: LayoutProps<typeof chatOptions>) {
   const chat = useChatContext()
   const scrollRef = useRef<HTMLDivElement>(null)
 
+  // Keep the newest message in view as messages arrive and stream in.
   useEffect(() => {
-    if (scrollRef.current) {
+    if (chat.messages.length && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
   }, [chat.messages])
@@ -76,7 +78,9 @@ function ChatMessage({ message, Parts }: MessageProps<typeof chatOptions>) {
 // The message composer.
 function ChatInput() {
   const chat = useChatContext()
-  const [input, setInput] = useState('')
+  const draft = useContext(draftContext)
+  if (!draft) throw new Error('The assistant composer needs a draft provider')
+  const { input, setInput } = draft
 
   const send = () => {
     const trimmed = input.trim()

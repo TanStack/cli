@@ -1,7 +1,11 @@
 <% if (addOnOption.drizzle.database === 'postgresql') { %>
 # Database URL for PostgreSQL
+# Placeholder: replace with a real database before running db:push or db:migrate.
+# Need a database? https://orm.drizzle.team/docs/get-started-postgresql
 DATABASE_URL="postgresql://username:password@localhost:5432/mydb"<% } else if (addOnOption.drizzle.database === 'mysql') { %>
 # Database URL for MySQL
+# Placeholder: replace with a real database before running db:push or db:migrate.
+# Need a database? https://orm.drizzle.team/docs/mysql/get-started-mysql
 DATABASE_URL="mysql://username:password@localhost:3306/mydb"<% } else if (addOnOption.drizzle.database === 'sqlite') { %>
 # Database URL for SQLite
 DATABASE_URL="dev.db"<% } %>

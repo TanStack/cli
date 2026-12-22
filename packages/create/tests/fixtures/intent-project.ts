@@ -175,6 +175,22 @@ export const intentProjectCases = [
     expected: ['app', 'root'],
   },
   {
+    name: 'malformed pnpm workspace configuration fails closed',
+    files: {
+      '/repo/pnpm-workspace.yaml': 'packages: [',
+      '/repo/app/package.json': app,
+    },
+    expected: 'reject',
+  },
+  {
+    name: 'malformed Deno workspace configuration fails closed',
+    files: {
+      '/repo/deno.jsonc': '{"workspace": [',
+      '/repo/app/package.json': app,
+    },
+    expected: 'reject',
+  },
+  {
     name: 'invalid pnpm format falls through to package workspace',
     files: {
       '/repo/pnpm-workspace.yaml': 'packages: invalid\n',

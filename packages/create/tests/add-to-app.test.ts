@@ -456,6 +456,17 @@ describe('runNewCommands', () => {
 })
 
 describe('addToApp', () => {
+  it('rejects pending Git changes before adding an add-on', async () => {
+    const { environment } = createMemoryEnvironment('/foo')
+    environment.startRun()
+    await environment.writeFile('/foo/.cta.json', JSON.stringify(fakeCTAJSON))
+    environment.execute = () => Promise.resolve({ stdout: '?? pending.txt' })
+
+    await expect(addToApp(environment, ['test'], '/foo')).rejects.toThrow(
+      'You have pending git changes. Please commit or stash them before adding add-ons.',
+    )
+  })
+
   it('should add an add-on', async () => {
     const { environment, output } = createMemoryEnvironment('/foo')
     environment.startRun()
@@ -477,9 +488,13 @@ describe('addToApp', () => {
         2,
       ),
     )
+    const stop = vi.fn()
+    environment.spinner = () => ({ start: vi.fn(), stop })
     await addToApp(environment, ['test'], '/foo', {
       forced: true,
+      intent: false,
     })
+    expect(stop).toHaveBeenCalledWith('Installed dependencies')
     environment.finishRun()
     expect(output.files).toEqual({
       'jack.txt': 'foo',
@@ -491,11 +506,49 @@ describe('addToApp', () => {
           dependencies: {
             'test-package': '1.0.0',
           },
-          devDependencies: { '@tanstack/intent': 'latest' },
+          devDependencies: {},
         },
         null,
         2,
       ),
+    })
+  })
+
+  it('reports dependency installation failure and records the add-on', async () => {
+    const { environment } = createMemoryEnvironment('/foo')
+    environment.startRun()
+    environment.writeFile('/foo/.cta.json', JSON.stringify(fakeCTAJSON))
+    environment.writeFile('/foo/package.json', JSON.stringify({ name: 'test' }))
+
+    const installError =
+      'Command "npm install" did not run successfully. Please run this manually in your project.'
+    const execute = environment.execute
+    environment.execute = async (command, args, cwd) => {
+      if (command === 'npm' && args[0] === 'install') {
+        environment.getErrors().push(installError)
+        return { stdout: '', failed: true }
+      }
+      return execute(command, args, cwd)
+    }
+    const stop = vi.fn()
+    environment.spinner = () => ({ start: vi.fn(), stop })
+    const finishStep = vi.spyOn(environment, 'finishStep')
+    const outro = vi.spyOn(environment, 'outro')
+
+    await addToApp(environment, ['test'], '/foo', {
+      forced: true,
+      intent: false,
+    })
+
+    expect(stop).toHaveBeenCalledWith('Failed to install dependencies via npm')
+    expect(stop).not.toHaveBeenCalledWith('Installed dependencies')
+    expect(finishStep).toHaveBeenCalledWith(
+      'install-dependencies',
+      'Failed to install dependencies via npm',
+    )
+    expect(outro).toHaveBeenCalledWith(expect.stringContaining(installError))
+    expect(JSON.parse(await environment.readFile('/foo/.cta.json'))).toMatchObject({
+      chosenAddOns: ['test'],
     })
   })
 
