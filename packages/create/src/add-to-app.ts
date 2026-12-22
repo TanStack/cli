@@ -427,15 +427,21 @@ export async function addToApp(
   })
   const s = environment.spinner()
   s.start(`Installing dependencies via ${newOptions.packageManager}...`)
-  await packageManagerInstall(
+  const installResult = await packageManagerInstall(
     environment,
     newOptions.targetDir,
     newOptions.packageManager,
     undefined,
     { updateLockfile: true },
   )
-  s.stop(`Installed dependencies`)
-  environment.finishStep('install-dependencies', 'Dependencies installed')
+  const installMessage = installResult.failed
+    ? `Failed to install dependencies via ${newOptions.packageManager}`
+    : 'Installed dependencies'
+  s.stop(installMessage)
+  environment.finishStep(
+    'install-dependencies',
+    installResult.failed ? installMessage : 'Dependencies installed',
+  )
 
   // Run any post-init special steps for the new add-ons
   const postInitSpecialSteps = new Set<string>([])
@@ -470,5 +476,11 @@ export async function addToApp(
   writeConfigFileToEnvironment(environment, newOptions)
   environment.finishStep('write-config-file', 'Config file written')
 
-  environment.outro(`Add-ons ${addOns.join(', ')} added!`)
+  const errors = environment.getErrors()
+  const summary = `Add-ons ${addOns.join(', ')} added!`
+  environment.outro(
+    errors.length
+      ? `${summary}\n\nErrors were encountered while adding add-ons:\n\n${errors.join('\n')}`
+      : summary,
+  )
 }
