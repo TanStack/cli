@@ -41,7 +41,13 @@ async function generateArkEnvApp(
 ) {
   const definition = createFrameworkDefinition()
   const framework = frameworkFromDefinition(definition)
-  const chosenAddOns = await finalizeAddOns(framework, 'file-router', addOnIds)
+  const chosenAddOns = await finalizeAddOns(
+    framework,
+    'file-router',
+    addOnIds,
+    'vite',
+    routerOnly,
+  )
   const targetDir = '/arkenv-app'
   const { environment, output } = createMemoryEnvironment(targetDir)
 
@@ -121,8 +127,14 @@ describe('ArkEnv add-on', () => {
     ).rejects.toThrow('Add-ons in the "env" group are mutually exclusive.')
   })
 
-  it('omits the Start demo in a Router-only project', async () => {
+  it('supports Router-only apps and omits the Start demo', async () => {
     const output = await generateArkEnvApp('arktype', true)
+
+    expect(output.files['src/env.ts']).toContain("from '@arkenv/core'")
+    expect(output.files['vite.config.ts']).toContain('arkenv-vite-plugin.ts')
+    expect(output.files['arkenv-vite-plugin.ts']).toContain(
+      "from '@arkenv/vite-plugin'",
+    )
     expect(output.files['src/routes/demo/arkenv.tsx']).toBeUndefined()
   })
 
