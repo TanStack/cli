@@ -40,12 +40,15 @@ async function areFileContentsEqual(
   generatedContents: string,
 ): Promise<boolean> {
   if (isBase64(generatedContents)) {
+    // Text read without byte access may be lossy, so it cannot prove equality.
+    if (!environment.readFileBuffer && !isBase64(currentContents)) {
+      return false
+    }
+
     const generatedBytes = Buffer.from(getBinaryFile(generatedContents)!)
     const currentBytes = environment.readFileBuffer
       ? Buffer.from(await environment.readFileBuffer(filePath))
-      : isBase64(currentContents)
-        ? Buffer.from(getBinaryFile(currentContents)!)
-        : Buffer.from(currentContents, 'utf-8')
+      : Buffer.from(getBinaryFile(currentContents)!)
     return currentBytes.equals(generatedBytes)
   }
 

@@ -257,6 +257,49 @@ describe('binary files in compiled templates and add-ons', () => {
     expect(await environment.readFile(filePath)).toBe(updatedBytes)
   })
 
+  it('prompts to overwrite when the environment cannot read bytes and the current contents are lossy text', async () => {
+    const { environment } = createMemoryEnvironment('/app')
+    const filePath = '/app/logo.webp'
+    const confirmSpy = vi.fn().mockResolvedValue(true)
+    environment.confirm = confirmSpy
+
+    // A text-only adapter decodes the invalid byte 0xff as U+FFFD, which
+    // re-encodes to the same bytes as the generated file below.
+    await environment.writeFile(filePath, Buffer.from([0xff]).toString('utf-8'))
+    const generated = convertBinaryContentsToBase64(
+      Buffer.from([0xef, 0xbf, 0xbd]),
+    )
+
+    await writeFiles(
+      environment,
+      '/app',
+      { files: { [filePath]: generated }, deletedFiles: [] },
+      false,
+    )
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(await environment.readFile(filePath)).toBe(generated)
+  })
+
+  it('converts nested _dot_ segments when the native path separator is a backslash', async () => {
+    vi.resetModules()
+    vi.doMock('node:path', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('node:path')>()),
+      sep: '\\',
+    }))
+
+    try {
+      const { transformFilePath } = await import('../src/template-file.js')
+
+      expect(transformFilePath('public/_dot_images/logo.webp')).toBe(
+        'public/.images/logo.webp',
+      )
+    } finally {
+      vi.doUnmock('node:path')
+      vi.resetModules()
+    }
+  })
+
   it('applies _dot_ and __prefix__ path transforms for base64 files in edge createApp', async () => {
     const base64Logo = 'base64::UklGRgD//oA='
     const base64Banner = 'base64::UklGRt6tvu8='

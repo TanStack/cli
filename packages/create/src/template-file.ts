@@ -1,4 +1,4 @@
-import { resolve, sep } from 'node:path'
+import { resolve } from 'node:path'
 import { render } from 'ejs'
 import { format } from 'prettier'
 
@@ -20,9 +20,9 @@ import type {
 
 function convertDotFilesAndPaths(path: string) {
   return path
-    .split(sep)
+    .split('/')
     .map((segment) => segment.replace(/^_dot_/, '.'))
-    .join(sep)
+    .join('/')
 }
 
 export function transformFilePath(file: string) {
