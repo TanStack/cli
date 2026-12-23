@@ -26,7 +26,7 @@ function convertDotFilesAndPaths(path: string) {
 export function transformFilePath(file: string) {
   let target = convertDotFilesAndPaths(file)
 
-  const prefixMatch = target.match(/^(.+\/)?__([^_]+)__(.+)$/)
+  const prefixMatch = target.match(/^(.+\/)?__([^_]+)__([^/]+)$/)
   if (prefixMatch) {
     const [, directory, , filename] = prefixMatch
     target = (directory || '') + filename

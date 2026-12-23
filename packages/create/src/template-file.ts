@@ -29,7 +29,7 @@ export function transformFilePath(file: string) {
   let target = convertDotFilesAndPaths(file)
 
   // Strip option prefixes from filename (e.g., __postgres__schema.prisma -> schema.prisma)
-  const prefixMatch = target.match(/^(.+\/)?__([^_]+)__(.+)$/)
+  const prefixMatch = target.match(/^(.+\/)?__([^_]+)__([^/]+)$/)
   if (prefixMatch) {
     const [, directory, , filename] = prefixMatch
     target = (directory || '') + filename

@@ -76,13 +76,29 @@ describe('binary files in compiled templates and add-ons', () => {
     const bannerBytes = Buffer.from([
       0x52, 0x49, 0x46, 0x46, 0xde, 0xad, 0xbe, 0xef, 0x57, 0x45, 0x42, 0x50,
     ])
+    const screenshotBytes = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    ])
+    const nestedScreenshotBytes = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xde, 0xad, 0xbe, 0xef,
+    ])
 
     mkdirSync(join(sourceDir, '_dot_images'), { recursive: true })
     mkdirSync(join(sourceDir, 'assets'), { recursive: true })
+    mkdirSync(join(sourceDir, '__screenshots__'), { recursive: true })
+    mkdirSync(join(sourceDir, 'src', '__screenshots__'), { recursive: true })
     writeFileSync(join(sourceDir, '_dot_images', 'logo.webp'), webpBytes)
     writeFileSync(
       join(sourceDir, 'assets', '__dark__banner.webp'),
       bannerBytes,
+    )
+    writeFileSync(
+      join(sourceDir, '__screenshots__', 'home.png'),
+      screenshotBytes,
+    )
+    writeFileSync(
+      join(sourceDir, 'src', '__screenshots__', 'home.png'),
+      nestedScreenshotBytes,
     )
 
     const compiledFiles = await recursivelyGatherFiles(sourceDir)
@@ -127,6 +143,13 @@ describe('binary files in compiled templates and add-ons', () => {
 
     const dotOutputPath = join(targetDir, '.images', 'logo.webp')
     const prefixOutputPath = join(targetDir, 'assets', 'banner.webp')
+    const screenshotOutputPath = join(targetDir, '__screenshots__', 'home.png')
+    const nestedScreenshotOutputPath = join(
+      targetDir,
+      'src',
+      '__screenshots__',
+      'home.png',
+    )
 
     expect(existsSync(join(targetDir, '_dot_images', 'logo.webp'))).toBe(false)
     expect(existsSync(join(targetDir, 'assets', '__dark__banner.webp'))).toBe(
@@ -134,8 +157,14 @@ describe('binary files in compiled templates and add-ons', () => {
     )
     expect(existsSync(dotOutputPath)).toBe(true)
     expect(existsSync(prefixOutputPath)).toBe(true)
+    expect(existsSync(screenshotOutputPath)).toBe(true)
+    expect(existsSync(nestedScreenshotOutputPath)).toBe(true)
     expect(readFileSync(dotOutputPath)).toEqual(webpBytes)
     expect(readFileSync(prefixOutputPath)).toEqual(bannerBytes)
+    expect(readFileSync(screenshotOutputPath)).toEqual(screenshotBytes)
+    expect(readFileSync(nestedScreenshotOutputPath)).toEqual(
+      nestedScreenshotBytes,
+    )
   })
 
   it('does not prompt to overwrite identical binary files in add-to-app, and prompts when bytes differ', async () => {
@@ -231,9 +260,13 @@ describe('binary files in compiled templates and add-ons', () => {
   it('applies _dot_ and __prefix__ path transforms for base64 files in edge createApp', async () => {
     const base64Logo = 'base64::UklGRgD//oA='
     const base64Banner = 'base64::UklGRt6tvu8='
+    const base64Screenshot = 'base64::iVBORw0KGgoAAAAN'
+    const base64NestedScreenshot = 'base64::iVBORw0KGgre7b7v'
     const files: Record<string, string> = {
       '_dot_images/logo.webp': base64Logo,
       'assets/__dark__banner.webp': base64Banner,
+      '__screenshots__/home.png': base64Screenshot,
+      'src/__screenshots__/home.png': base64NestedScreenshot,
       '_dot_images/note.txt': 'hello',
     }
     const { environment, output } = createEdgeMemoryEnvironment('/app')
@@ -261,6 +294,10 @@ describe('binary files in compiled templates and add-ons', () => {
     expect(output.files['assets/__dark__banner.webp']).toBeUndefined()
     expect(output.files['.images/logo.webp']).toBe(base64Logo)
     expect(output.files['assets/banner.webp']).toBe(base64Banner)
+    expect(output.files['__screenshots__/home.png']).toBe(base64Screenshot)
+    expect(output.files['src/__screenshots__/home.png']).toBe(
+      base64NestedScreenshot,
+    )
     expect(output.files['.images/note.txt']).toBe('hello')
   })
 })
