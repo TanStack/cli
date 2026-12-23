@@ -171,6 +171,10 @@ export async function generateProject(persistedOptions: PersistedOptions) {
   return { info, output }
 }
 
+function toRelPath(path: string): string {
+  return path.replace(/^\.\//, '')
+}
+
 function hashContent(content: string | Buffer): string {
   return createHash('sha256').update(content).digest('hex')
 }
@@ -264,11 +268,16 @@ export async function buildAssetsDirectory(
 
     if (routeEntry) {
       info.routes ||= []
-      const existingIndex = info.routes.findIndex((r) => r.path === file)
-      if (existingIndex !== -1) {
-        info.routes[existingIndex] = routeEntry
-      } else {
+      // Authors edit names and icons in info.json, so only touch what moved.
+      const existing =
+        info.routes.find((r) => r.path && toRelPath(r.path) === toRelPath(file)) ??
+        info.routes.find((r) => r.url === routeEntry.url)
+      if (!existing) {
         info.routes.push(routeEntry)
+      } else if (existing.url !== routeEntry.url) {
+        Object.assign(existing, routeEntry)
+      } else if (existing.path && toRelPath(existing.path) !== toRelPath(file)) {
+        existing.path = file
       }
     }
   }
@@ -282,7 +291,7 @@ export async function buildAssetsDirectory(
       delete extractedHashes[relPath]
       hashesChanged = true
       removedSourcePaths.add(
-        relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath,
+        toRelPath(relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath),
       )
       continue
     }
@@ -293,14 +302,14 @@ export async function buildAssetsDirectory(
       delete extractedHashes[relPath]
       hashesChanged = true
       removedSourcePaths.add(
-        relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath,
+        toRelPath(relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath),
       )
     }
   }
 
   if (removedSourcePaths.size > 0 && info.routes) {
     info.routes = info.routes.filter(
-      (r) => !r.path || !removedSourcePaths.has(r.path),
+      (r) => !r.path || !removedSourcePaths.has(toRelPath(r.path)),
     )
   }
 

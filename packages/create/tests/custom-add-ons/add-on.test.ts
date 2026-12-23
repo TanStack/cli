@@ -414,4 +414,39 @@ describe('initAddOn', () => {
 
     expect(readAddOn().files['src/utils.ts']).toBe('export const value = 3\n')
   })
+
+  it('should keep route names and icons edited in info.json on later runs', async () => {
+    const environment = await generateProject()
+    vol.fromJSON({ 'src/routes/demo/foo.tsx': routeFile('/demo/foo') }, process.cwd())
+    await initAddOn(environment)
+    const info = JSON.parse(fs.readFileSync('.add-on/info.json', 'utf-8').toString())
+    info.routes[0].name = 'My Nice Name'
+    info.routes[0].icon = 'Star'
+    fs.writeFileSync('.add-on/info.json', JSON.stringify(info))
+    await initAddOn(environment)
+    expect(readAddOn().routes).toEqual([{ ...info.routes[0] }])
+  })
+  it('should not duplicate a route whose path has no leading ./', async () => {
+    const environment = await generateProject()
+    vol.fromJSON({ 'src/routes/demo/foo.tsx': routeFile('/demo/foo') }, process.cwd())
+    await initAddOn(environment)
+    const info = JSON.parse(fs.readFileSync('.add-on/info.json', 'utf-8').toString())
+    info.routes[0].path = 'src/routes/demo/foo.tsx'
+    fs.writeFileSync('.add-on/info.json', JSON.stringify(info))
+    await initAddOn(environment)
+    expect(readAddOn().routes.map((r: { url: string }) => r.url)).toEqual(['/demo/foo'])
+  })
+
+  it('should keep an edited route name when its file is renamed', async () => {
+    const environment = await generateProject()
+    vol.fromJSON({ 'src/routes/demo/foo.tsx': routeFile('/demo/foo') }, process.cwd())
+    await initAddOn(environment)
+    const info = JSON.parse(fs.readFileSync('.add-on/info.json', 'utf-8').toString())
+    info.routes[0].name = 'Nice'
+    fs.writeFileSync('.add-on/info.json', JSON.stringify(info))
+    fs.unlinkSync('src/routes/demo/foo.tsx')
+    fs.writeFileSync('src/routes/demo.foo.tsx', routeFile('/demo/foo'))
+    await initAddOn(environment)
+    expect(readAddOn().routes).toEqual([{ ...info.routes[0], path: './src/routes/demo.foo.tsx' }])
+  })
 })
