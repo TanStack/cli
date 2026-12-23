@@ -1,5 +1,11 @@
 # @tanstack/create
 
+## 0.72.5
+
+### Patch Changes
+
+- Fix TypeScript errors in generated Resume apps by letting the React chat hook infer its own options. ([#615](https://github.com/TanStack/cli/pull/615))
+
 ## 0.72.4
 
 ### Patch Changes
