@@ -3,7 +3,11 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 
 import { AddOnCompiledSchema } from '../types.js'
-import { createIgnore, recursivelyGatherFiles } from '../file-helpers.js'
+import {
+  createIgnore,
+  getBinaryFile,
+  recursivelyGatherFiles,
+} from '../file-helpers.js'
 import {
   compareFilesRecursively,
   createAppOptionsFromPersisted,
@@ -197,7 +201,10 @@ export async function buildAssetsDirectory(
         }
         writeFileSync(resolve(assetsDir, `${file}.ejs`), code)
       } else {
-        writeFileSync(resolve(assetsDir, file), changedFiles[file])
+        writeFileSync(
+          resolve(assetsDir, file),
+          getBinaryFile(changedFiles[file]) ?? changedFiles[file],
+        )
       }
     }
   }
@@ -228,7 +235,8 @@ export async function compileAddOn(environment: Environment) {
 
   const compiledInfo: AddOnCompiled = {
     ...info,
-    files: await recursivelyGatherFiles(assetsDir),
+    // The directory only exists once a changed file has been extracted.
+    files: existsSync(assetsDir) ? await recursivelyGatherFiles(assetsDir) : {},
     deletedFiles: [],
   }
 

@@ -32,9 +32,10 @@ describe('camelCase', () => {
 })
 
 describe('initAddOn', () => {
-  it('should extract only what changed since the project was generated', async () => {
-    const routeFile = (path: string) =>
-      `import { createFileRoute } from '@tanstack/react-router'\n\nexport const Route = createFileRoute('${path}')({ component: () => null })\n`
+  const routeFile = (path: string) =>
+    `import { createFileRoute } from '@tanstack/react-router'\n\nexport const Route = createFileRoute('${path}')({ component: () => null })\n`
+
+  async function generateProject() {
     const frameworkFiles: Record<string, string> = {
       'src/routes/index.tsx': routeFile('/'),
       'src/styles.css': 'body {}\n',
@@ -80,23 +81,37 @@ describe('initAddOn', () => {
     )
     vol.fromJSON(generated.files, process.cwd())
 
-    const packageJson = JSON.parse(generated.files['package.json'])
+    const { environment } = createMemoryEnvironment()
+    environment.readFile = async (path) =>
+      fs.readFileSync(path, 'utf-8').toString()
+    return environment
+  }
+
+  function addDependency() {
+    const packageJson = JSON.parse(
+      fs.readFileSync('package.json', 'utf-8').toString(),
+    )
     packageJson.dependencies['my-feature'] = '^1.0.0'
+    fs.writeFileSync('package.json', JSON.stringify(packageJson))
+  }
+
+  const readAddOn = () =>
+    JSON.parse(fs.readFileSync('add-on.json', 'utf-8').toString())
+
+  it('should extract only what changed since the project was generated', async () => {
+    const environment = await generateProject()
+    addDependency()
     vol.fromJSON(
       {
-        'package.json': JSON.stringify(packageJson),
         'src/utils.ts': 'export const value = 2\n',
         'src/routes/demo/my-feature.tsx': routeFile('/demo/my-feature'),
       },
       process.cwd(),
     )
 
-    const { environment } = createMemoryEnvironment()
-    environment.readFile = async (path) =>
-      fs.readFileSync(path, 'utf-8').toString()
     await initAddOn(environment)
 
-    const addOn = JSON.parse(fs.readFileSync('add-on.json', 'utf-8').toString())
+    const addOn = readAddOn()
     expect(addOn.packageAdditions).toEqual({
       dependencies: { 'my-feature': '^1.0.0' },
     })
@@ -107,5 +122,39 @@ describe('initAddOn', () => {
     expect(addOn.routes.map((route: { url: string }) => route.url)).toEqual([
       '/demo/my-feature',
     ])
+  })
+
+  it('should copy binary files unchanged', async () => {
+    const environment = await generateProject()
+    const image = Buffer.from('89504e47fffe0001', 'hex')
+    fs.mkdirSync('public', { recursive: true })
+    fs.writeFileSync('public/hero.png', image)
+
+    await initAddOn(environment)
+
+    const asset = fs.readFileSync('.add-on/assets/public/hero.png') as Buffer
+    expect(asset.toString('hex')).toBe(image.toString('hex'))
+    expect(readAddOn().files).toEqual({
+      'public/hero.png': `base64::${image.toString('base64')}`,
+    })
+  })
+
+  it('should pick up files added after a run without changed files', async () => {
+    const environment = await generateProject()
+    addDependency()
+
+    await initAddOn(environment)
+
+    expect(readAddOn().files).toEqual({})
+    expect(readAddOn().packageAdditions).toEqual({
+      dependencies: { 'my-feature': '^1.0.0' },
+    })
+
+    fs.writeFileSync('src/utils.ts', 'export const value = 2\n')
+    await initAddOn(environment)
+
+    expect(readAddOn().files).toEqual({
+      'src/utils.ts': 'export const value = 2\n',
+    })
   })
 })
