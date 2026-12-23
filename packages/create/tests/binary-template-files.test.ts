@@ -1,0 +1,182 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { writeFiles } from '../src/add-to-app.js'
+import { createApp } from '../src/create-app.js'
+import { loadStarter } from '../src/custom-add-ons/starter.js'
+import { createDefaultEnvironment } from '../src/environment.js'
+import {
+  convertBinaryContentsToBase64,
+  recursivelyGatherFiles,
+} from '../src/file-helpers.js'
+import type { Framework } from '../src/types.js'
+
+const tempDirs: Array<string> = []
+
+function makeTempDir(prefix: string) {
+  const dir = mkdtempSync(join(tmpdir(), prefix))
+  tempDirs.push(dir)
+  return dir
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop()!
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+const minimalFramework: Framework = {
+  id: 'test-framework',
+  name: 'Test Framework',
+  description: 'Test Framework',
+  version: '1.0.0',
+  baseDirectory: '',
+  addOnsDirectories: [],
+  basePackageJSON: {
+    name: 'test-app',
+    version: '0.0.0',
+  },
+  optionalPackages: {},
+  supportedModes: {
+    'file-router': {
+      displayName: 'File Router',
+      description: 'File Router',
+      forceTypescript: true,
+    },
+  },
+  getFiles: () => Promise.resolve([]),
+  getFileContents: () => Promise.resolve(''),
+  getDeletedFiles: () => Promise.resolve([]),
+  getAddOns: () => [],
+}
+
+describe('binary files in compiled templates and add-ons', () => {
+  it('applies _dot_ and __prefix__ path transforms and preserves bytes when creating an app from a compiled template', async () => {
+    const sourceDir = makeTempDir('tanstack-binary-src-')
+    const targetDir = makeTempDir('tanstack-binary-app-')
+
+    const webpBytes = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 0x00, 0xff, 0xfe, 0x80, 0x57, 0x45, 0x42, 0x50,
+    ])
+    const bannerBytes = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 0xde, 0xad, 0xbe, 0xef, 0x57, 0x45, 0x42, 0x50,
+    ])
+
+    mkdirSync(join(sourceDir, '_dot_images'), { recursive: true })
+    mkdirSync(join(sourceDir, 'assets'), { recursive: true })
+    writeFileSync(join(sourceDir, '_dot_images', 'logo.webp'), webpBytes)
+    writeFileSync(
+      join(sourceDir, 'assets', '__dark__banner.webp'),
+      bannerBytes,
+    )
+
+    const compiledFiles = await recursivelyGatherFiles(sourceDir)
+    const starterPath = join(sourceDir, 'template.json')
+    writeFileSync(
+      starterPath,
+      JSON.stringify({
+        id: 'binary-template',
+        name: 'Binary Template',
+        version: '0.0.1',
+        description: 'Template with binary files',
+        author: 'Test',
+        license: 'MIT',
+        link: 'https://example.com',
+        type: 'starter',
+        framework: minimalFramework.id,
+        mode: 'file-router',
+        typescript: true,
+        files: compiledFiles,
+        deletedFiles: [],
+      }),
+    )
+
+    const starter = await loadStarter(starterPath)
+    const environment = createDefaultEnvironment()
+
+    await createApp(environment, {
+      projectName: 'binary-app',
+      targetDir,
+      framework: minimalFramework,
+      mode: 'file-router',
+      typescript: true,
+      tailwind: false,
+      packageManager: 'pnpm',
+      chosenAddOns: [],
+      addOnOptions: {},
+      git: false,
+      install: false,
+      starter,
+    })
+
+    const dotOutputPath = join(targetDir, '.images', 'logo.webp')
+    const prefixOutputPath = join(targetDir, 'assets', 'banner.webp')
+
+    expect(existsSync(join(targetDir, '_dot_images', 'logo.webp'))).toBe(false)
+    expect(existsSync(join(targetDir, 'assets', '__dark__banner.webp'))).toBe(
+      false,
+    )
+    expect(existsSync(dotOutputPath)).toBe(true)
+    expect(existsSync(prefixOutputPath)).toBe(true)
+    expect(readFileSync(dotOutputPath)).toEqual(webpBytes)
+    expect(readFileSync(prefixOutputPath)).toEqual(bannerBytes)
+  })
+
+  it('does not prompt to overwrite identical binary files in add-to-app, and prompts when bytes differ', async () => {
+    const projectDir = makeTempDir('tanstack-binary-add-')
+    const originalBytes = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 0x00, 0xff, 0xfe, 0x80, 0x57, 0x45, 0x42, 0x50,
+    ])
+    const updatedBytes = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 0x01, 0x02, 0xfe, 0x80, 0x57, 0x45, 0x42, 0x50,
+    ])
+
+    mkdirSync(join(projectDir, '.images'), { recursive: true })
+    const filePath = join(projectDir, '.images', 'logo.webp')
+    writeFileSync(filePath, originalBytes)
+
+    const environment = createDefaultEnvironment()
+    const confirmSpy = vi.fn().mockResolvedValue(true)
+    environment.confirm = confirmSpy
+
+    await writeFiles(
+      environment,
+      projectDir,
+      {
+        files: {
+          [filePath]: convertBinaryContentsToBase64(originalBytes),
+        },
+        deletedFiles: [],
+      },
+      false,
+    )
+
+    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(readFileSync(filePath)).toEqual(originalBytes)
+
+    await writeFiles(
+      environment,
+      projectDir,
+      {
+        files: {
+          [filePath]: convertBinaryContentsToBase64(updatedBytes),
+        },
+        deletedFiles: [],
+      },
+      false,
+    )
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(readFileSync(filePath)).toEqual(updatedBytes)
+  })
+})

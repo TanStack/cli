@@ -287,6 +287,7 @@ type FileEnvironment = {
   exists: (path: string) => boolean
   isDirectory: (path: string) => boolean
   readFile: (path: string) => Promise<string>
+  readFileBuffer?: (path: string) => Promise<Uint8Array>
   readdir: (path: string) => Promise<Array<string>>
   rimraf: (path: string) => Promise<void>
 }

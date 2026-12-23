@@ -32,6 +32,42 @@ import type { PersistedOptions } from './config-file.js'
 const ENV_FILE_NAMES = new Set(['.env', '.env.local', '.env.example'])
 const ENV_VARIABLE_PATTERN = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/
 
+async function areFileContentsEqual(
+  environment: Environment,
+  filePath: string,
+  currentContents: string,
+  generatedContents: string,
+): Promise<boolean> {
+  if (isBase64(generatedContents)) {
+    const generatedBytes = Buffer.from(
+      generatedContents.slice('base64::'.length),
+      'base64',
+    )
+    if (isBase64(currentContents)) {
+      const currentBytes = Buffer.from(
+        currentContents.slice('base64::'.length),
+        'base64',
+      )
+      return currentBytes.equals(generatedBytes)
+    }
+    if (environment.readFileBuffer) {
+      const currentBytes = await environment.readFileBuffer(filePath)
+      return Buffer.from(currentBytes).equals(generatedBytes)
+    }
+    return Buffer.from(currentContents, 'utf-8').equals(generatedBytes)
+  }
+
+  if (isBase64(currentContents)) {
+    const currentBytes = Buffer.from(
+      currentContents.slice('base64::'.length),
+      'base64',
+    )
+    return currentBytes.equals(Buffer.from(generatedContents, 'utf-8'))
+  }
+
+  return currentContents === generatedContents
+}
+
 function mergeEnvFileContents(existing: string, generated: string) {
   const declaredVariables = new Set<string>()
   for (const line of existing.split(/\r?\n/)) {
@@ -265,7 +301,13 @@ export async function writeFiles(
   const changedFiles: Array<string> = []
   for (const relativeFile of Object.keys(relativeOutputFiles)) {
     if (Object.prototype.hasOwnProperty.call(currentFiles, relativeFile)) {
-      if (currentFiles[relativeFile] !== relativeOutputFiles[relativeFile]) {
+      const isEqual = await areFileContentsEqual(
+        environment,
+        resolve(cwd, relativeFile),
+        currentFiles[relativeFile],
+        relativeOutputFiles[relativeFile],
+      )
+      if (!isEqual) {
         overwrittenFiles.push(relativeFile)
       }
     } else {

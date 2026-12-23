@@ -25,6 +25,19 @@ function convertDotFilesAndPaths(path: string) {
     .join(sep)
 }
 
+export function transformFilePath(file: string) {
+  let target = convertDotFilesAndPaths(file)
+
+  // Strip option prefixes from filename (e.g., __postgres__schema.prisma -> schema.prisma)
+  const prefixMatch = target.match(/^(.+\/)?__([^_]+)__(.+)$/)
+  if (prefixMatch) {
+    const [, directory, , filename] = prefixMatch
+    target = (directory || '') + filename
+  }
+
+  return target
+}
+
 function normalizeSourceExtension(target: string, typescript: boolean) {
   if (!typescript) {
     return target
@@ -186,15 +199,8 @@ export function createTemplateFile(environment: Environment, options: Options) {
       return
     }
 
-    let target = convertDotFilesAndPaths(file.replace('.ejs', ''))
+    let target = transformFilePath(file.replace('.ejs', ''))
     target = normalizeSourceExtension(target, options.typescript)
-
-    // Strip option prefixes from filename (e.g., __postgres__schema.prisma -> schema.prisma)
-    const prefixMatch = target.match(/^(.+\/)?__([^_]+)__(.+)$/)
-    if (prefixMatch) {
-      const [, directory, , filename] = prefixMatch
-      target = (directory || '') + filename
-    }
 
     let append = false
     if (target.endsWith('.append')) {
