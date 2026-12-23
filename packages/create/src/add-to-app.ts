@@ -12,6 +12,7 @@ import {
 import { formatCommand } from './utils.js'
 import { detectPnpmVersion, packageManagerInstall } from './package-manager.js'
 import {
+  getBinaryFile,
   isBase64,
   recursivelyGatherFilesFromEnvironment,
 } from './file-helpers.js'
@@ -39,30 +40,11 @@ async function areFileContentsEqual(
   generatedContents: string,
 ): Promise<boolean> {
   if (isBase64(generatedContents)) {
-    const generatedBytes = Buffer.from(
-      generatedContents.slice('base64::'.length),
-      'base64',
-    )
-    if (isBase64(currentContents)) {
-      const currentBytes = Buffer.from(
-        currentContents.slice('base64::'.length),
-        'base64',
-      )
-      return currentBytes.equals(generatedBytes)
-    }
-    if (environment.readFileBuffer) {
-      const currentBytes = await environment.readFileBuffer(filePath)
-      return Buffer.from(currentBytes).equals(generatedBytes)
-    }
-    return Buffer.from(currentContents, 'utf-8').equals(generatedBytes)
-  }
-
-  if (isBase64(currentContents)) {
-    const currentBytes = Buffer.from(
-      currentContents.slice('base64::'.length),
-      'base64',
-    )
-    return currentBytes.equals(Buffer.from(generatedContents, 'utf-8'))
+    const generatedBytes = Buffer.from(getBinaryFile(generatedContents)!)
+    const currentBytes = environment.readFileBuffer
+      ? Buffer.from(await environment.readFileBuffer(filePath))
+      : Buffer.from(currentContents, 'utf-8')
+    return currentBytes.equals(generatedBytes)
   }
 
   return currentContents === generatedContents

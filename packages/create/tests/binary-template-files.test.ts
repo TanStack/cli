@@ -13,6 +13,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { writeFiles } from '../src/add-to-app.js'
 import { createApp } from '../src/create-app.js'
 import { loadStarter } from '../src/custom-add-ons/starter.js'
+import { createApp as createEdgeApp } from '../src/edge-create-app.js'
+import { createMemoryEnvironment as createEdgeMemoryEnvironment } from '../src/edge-environment.js'
 import { createDefaultEnvironment } from '../src/environment.js'
 import {
   convertBinaryContentsToBase64,
@@ -178,5 +180,36 @@ describe('binary files in compiled templates and add-ons', () => {
 
     expect(confirmSpy).toHaveBeenCalledTimes(1)
     expect(readFileSync(filePath)).toEqual(updatedBytes)
+  })
+
+  it('applies _dot_ and __prefix__ path transforms for base64 files in edge createApp', async () => {
+    const base64Logo = 'base64::UklGRgD//oA='
+    const files: Record<string, string> = {
+      '_dot_images/logo.webp': base64Logo,
+      '_dot_images/note.txt': 'hello',
+    }
+    const { environment, output } = createEdgeMemoryEnvironment('/app')
+
+    await createEdgeApp(environment, {
+      projectName: 'edge-binary-app',
+      targetDir: '/app',
+      framework: {
+        ...minimalFramework,
+        getFiles: () => Promise.resolve(Object.keys(files)),
+        getFileContents: (file) => Promise.resolve(files[file] ?? ''),
+      },
+      mode: 'file-router',
+      typescript: true,
+      tailwind: false,
+      packageManager: 'pnpm',
+      chosenAddOns: [],
+      addOnOptions: {},
+      git: false,
+      install: false,
+    })
+
+    expect(output.files['_dot_images/logo.webp']).toBeUndefined()
+    expect(output.files['.images/logo.webp']).toBe(base64Logo)
+    expect(output.files['.images/note.txt']).toBe('hello')
   })
 })
