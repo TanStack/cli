@@ -117,6 +117,22 @@ describe('readFileHelper', () => {
     fs.writeFileSync('/src/test.jpg', 'Hello')
     expect(readFileHelper('/src/test.jpg')).toBe('base64::SGVsbG8=')
   })
+  it.each(['hero.webp', 'inter.woff2', 'LOGO.PNG', 'data.bin'])(
+    'should not corrupt binary contents of %s',
+    (name) => {
+      const bytes = Buffer.from([0x52, 0x49, 0x46, 0x46, 0x00, 0xff, 0xfe, 0x80])
+      vol.mkdirSync('/src')
+      fs.writeFileSync(`/src/${name}`, bytes)
+      expect(readFileHelper(`/src/${name}`)).toBe(
+        `base64::${bytes.toString('base64')}`,
+      )
+    },
+  )
+  it('should read non-ASCII UTF-8 files as text', () => {
+    vol.mkdirSync('/src')
+    fs.writeFileSync('/src/test.txt', 'Olá 👋')
+    expect(readFileHelper('/src/test.txt')).toBe('Olá 👋')
+  })
 })
 
 describe('isDirectory', () => {
