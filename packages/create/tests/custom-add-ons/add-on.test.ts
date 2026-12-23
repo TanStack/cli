@@ -157,4 +157,73 @@ describe('initAddOn', () => {
       'src/utils.ts': 'export const value = 2\n',
     })
   })
+
+  it('should refresh extracted assets on later runs while preserving hand edits', async () => {
+    const environment = await generateProject()
+    vol.fromJSON(
+      {
+        'src/utils.ts': 'export const value = 2\n',
+        'src/styles.css': 'body { color: red; }\n',
+      },
+      process.cwd(),
+    )
+
+    await initAddOn(environment)
+    expect(readAddOn().files).toEqual({
+      'src/utils.ts': 'export const value = 2\n',
+      'src/styles.css': 'body { color: red; }\n',
+    })
+
+    // Hand-edit one extracted asset, and edit both source files
+    fs.writeFileSync(
+      '.add-on/assets/src/styles.css',
+      'body { color: <%= color %>; }\n',
+    )
+    fs.writeFileSync('src/utils.ts', 'export const value = 3\n')
+    fs.writeFileSync('src/styles.css', 'body { color: blue; }\n')
+
+    await initAddOn(environment)
+
+    expect(readAddOn().files).toEqual({
+      'src/utils.ts': 'export const value = 3\n',
+      'src/styles.css': 'body { color: <%= color %>; }\n',
+    })
+  })
+
+  it('should copy binary files under routes without templatizing them', async () => {
+    const environment = await generateProject()
+    const image = Buffer.from('89504e47fffe0001', 'hex')
+    fs.mkdirSync('src/routes/demo', { recursive: true })
+    fs.writeFileSync('src/routes/demo/icon.png', image)
+
+    await initAddOn(environment)
+
+    const asset = fs.readFileSync(
+      '.add-on/assets/src/routes/demo/icon.png',
+    ) as Buffer
+    expect(asset.toString('hex')).toBe(image.toString('hex'))
+    expect(
+      fs.existsSync('.add-on/assets/src/routes/demo/icon.png.ejs'),
+    ).toBe(false)
+    const addOn = readAddOn()
+    expect(addOn.routes).toEqual([])
+    expect(addOn.files).toEqual({
+      'src/routes/demo/icon.png': `base64::${image.toString('base64')}`,
+    })
+  })
+
+  it('should preserve text files whose contents start with base64::', async () => {
+    const environment = await generateProject()
+    fs.mkdirSync('public', { recursive: true })
+    fs.writeFileSync('public/payload.txt', 'base64::aGVsbG8=')
+
+    await initAddOn(environment)
+
+    expect(fs.readFileSync('.add-on/assets/public/payload.txt', 'utf-8')).toBe(
+      'base64::aGVsbG8=',
+    )
+    expect(readAddOn().files).toEqual({
+      'public/payload.txt': 'base64::aGVsbG8=',
+    })
+  })
 })

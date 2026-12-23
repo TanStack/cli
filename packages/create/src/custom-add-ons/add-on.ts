@@ -1,11 +1,13 @@
+import { createHash } from 'node:crypto'
 import { readFile, watch } from 'node:fs/promises'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 
 import { AddOnCompiledSchema } from '../types.js'
 import {
   createIgnore,
   getBinaryFile,
+  isBinaryFile,
   recursivelyGatherFiles,
 } from '../file-helpers.js'
 import {
@@ -36,6 +38,7 @@ export const ADD_ON_IGNORE_FILES: Array<string> = [
 ]
 
 const INFO_FILE = '.add-on/info.json'
+const EXTRACTED_STATE_FILE = '.add-on/.extracted.json'
 const COMPILED_FILE = 'add-on.json'
 
 const ASSETS_DIR = 'assets'
@@ -162,6 +165,21 @@ export async function generateProject(persistedOptions: PersistedOptions) {
   return { info, output }
 }
 
+function hashContent(content: string | Buffer): string {
+  return createHash('sha256').update(content).digest('hex')
+}
+
+function readExtractedHashes(): Record<string, string> {
+  if (!existsSync(EXTRACTED_STATE_FILE)) {
+    return {}
+  }
+  try {
+    return JSON.parse(readFileSync(EXTRACTED_STATE_FILE, 'utf-8'))
+  } catch {
+    return {}
+  }
+}
+
 export async function buildAssetsDirectory(
   output: {
     files: Record<string, string>
@@ -171,42 +189,71 @@ export async function buildAssetsDirectory(
   const assetsDir = resolve(ADD_ON_DIR, ASSETS_DIR)
   const ignore = createIgnore(process.cwd())
 
-  if (!existsSync(assetsDir)) {
-    // Generated paths are relative, but walking '.' yields './'-prefixed ones.
-    const originalFiles = Object.fromEntries(
-      Object.entries(output.files).map(([file, contents]) => [
-        `./${file}`,
-        contents,
-      ]),
-    )
-    const changedFiles: Record<string, string> = {}
-    await compareFilesRecursively('.', ignore, originalFiles, changedFiles)
+  // Generated paths are relative, but walking '.' yields './'-prefixed ones.
+  const originalFiles = Object.fromEntries(
+    Object.entries(output.files).map(([file, contents]) => [
+      `./${file}`,
+      contents,
+    ]),
+  )
+  const changedFiles: Record<string, string> = {}
+  await compareFilesRecursively('.', ignore, originalFiles, changedFiles)
 
-    for (const file of Object.keys(changedFiles).filter(
-      (file) => !ADD_ON_IGNORE_FILES.includes(basename(file)),
-    )) {
-      mkdirSync(dirname(resolve(assetsDir, file)), {
-        recursive: true,
-      })
-      if (file.includes('/routes/')) {
-        const { url, code, name, jsName } = templatize(changedFiles[file], file)
-        info.routes ||= []
-        if (!info.routes.find((r) => r.url === url)) {
-          info.routes.push({
-            url,
-            name,
-            jsName,
-            path: file,
-          })
-        }
-        writeFileSync(resolve(assetsDir, `${file}.ejs`), code)
-      } else {
-        writeFileSync(
-          resolve(assetsDir, file),
-          getBinaryFile(changedFiles[file]) ?? changedFiles[file],
-        )
+  const extractedHashes = readExtractedHashes()
+  let hashesChanged = false
+
+  for (const file of Object.keys(changedFiles).filter(
+    (file) => !ADD_ON_IGNORE_FILES.includes(basename(file)),
+  )) {
+    let targetRelPath: string
+    let content: string | Buffer
+
+    if (file.includes('/routes/') && !isBinaryFile(file)) {
+      const { url, code, name, jsName } = templatize(changedFiles[file], file)
+      info.routes ||= []
+      if (!info.routes.find((r) => r.url === url)) {
+        info.routes.push({
+          url,
+          name,
+          jsName,
+          path: file,
+        })
+      }
+      targetRelPath = `${file}.ejs`
+      content = code
+    } else {
+      targetRelPath = file
+      content = isBinaryFile(file)
+        ? (getBinaryFile(changedFiles[file]) ?? changedFiles[file])
+        : changedFiles[file]
+    }
+
+    const targetPath = resolve(assetsDir, targetRelPath)
+    if (existsSync(targetPath)) {
+      const currentHash = hashContent(readFileSync(targetPath))
+      if (extractedHashes[targetRelPath] !== currentHash) {
+        continue
       }
     }
+
+    mkdirSync(dirname(targetPath), {
+      recursive: true,
+    })
+    writeFileSync(targetPath, content)
+
+    const newHash = hashContent(content)
+    if (extractedHashes[targetRelPath] !== newHash) {
+      extractedHashes[targetRelPath] = newHash
+      hashesChanged = true
+    }
+  }
+
+  if (hashesChanged) {
+    mkdirSync(resolve(dirname(EXTRACTED_STATE_FILE)), { recursive: true })
+    writeFileSync(
+      EXTRACTED_STATE_FILE,
+      JSON.stringify(extractedHashes, null, 2),
+    )
   }
 }
 
