@@ -1,12 +1,17 @@
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fs, vol } from 'memfs'
 
+import { createApp } from '../../src/create-app.js'
 import { camelCase, initAddOn } from '../../src/custom-add-ons/add-on.js'
 import {
   createAppOptionsFromPersisted,
   runCreateApp,
 } from '../../src/custom-add-ons/shared.js'
-import { createMemoryEnvironment } from '../../src/environment.js'
+import {
+  createDefaultEnvironment,
+  createMemoryEnvironment,
+} from '../../src/environment.js'
 import {
   __testClearFrameworks,
   __testRegisterFramework,
@@ -214,16 +219,109 @@ describe('initAddOn', () => {
 
   it('should preserve text files whose contents start with base64::', async () => {
     const environment = await generateProject()
+    const image = Buffer.from('89504e47fffe0001', 'hex')
     fs.mkdirSync('public', { recursive: true })
     fs.writeFileSync('public/payload.txt', 'base64::aGVsbG8=')
+    fs.writeFileSync('public/hero.png', image)
 
     await initAddOn(environment)
 
     expect(fs.readFileSync('.add-on/assets/public/payload.txt', 'utf-8')).toBe(
       'base64::aGVsbG8=',
     )
-    expect(readAddOn().files).toEqual({
+    const compiled = readAddOn()
+    expect(compiled.files).toEqual({
       'public/payload.txt': 'base64::aGVsbG8=',
+      'public/hero.png': `base64::${image.toString('base64')}`,
     })
+
+    // Apply the compiled add-on to a fresh app and verify bytes end-to-end
+    const persistedOptions: PersistedOptions = {
+      projectName: 'target-project',
+      framework: 'test',
+      mode: 'file-router',
+      typescript: true,
+      tailwind: true,
+      git: false,
+      install: false,
+      packageManager: 'npm',
+      chosenAddOns: [],
+      version: 1,
+    }
+    const baseOptions = (await createAppOptionsFromPersisted(
+      persistedOptions,
+    )) as Required<Options>
+    const targetDir = resolve(process.cwd(), 'generated-app')
+    await createApp(createDefaultEnvironment(), {
+      ...baseOptions,
+      targetDir,
+      chosenAddOns: [
+        {
+          ...compiled,
+          getFiles: () => Promise.resolve(Object.keys(compiled.files)),
+          getFileContents: (path: string) =>
+            Promise.resolve(compiled.files[path]),
+          getDeletedFiles: () => Promise.resolve(compiled.deletedFiles),
+        },
+      ],
+    })
+
+    expect(
+      fs.readFileSync(resolve(targetDir, 'public/payload.txt'), 'utf-8'),
+    ).toBe('base64::aGVsbG8=')
+    expect(
+      (fs.readFileSync(resolve(targetDir, 'public/hero.png')) as Buffer).toString(
+        'hex',
+      ),
+    ).toBe(image.toString('hex'))
+  })
+
+  it('should remove untouched extracted assets when source is deleted or reverted, keeping hand edits and syncing routes', async () => {
+    const environment = await generateProject()
+    vol.fromJSON(
+      {
+        'public/refresh.txt': 'hello\n',
+        'src/utils.ts': 'export const value = 2\n',
+        'src/styles.css': 'body { color: red; }\n',
+        'src/routes/demo/my-feature.tsx': routeFile('/demo/my-feature'),
+      },
+      process.cwd(),
+    )
+
+    await initAddOn(environment)
+    expect(Object.keys(readAddOn().files).sort()).toEqual([
+      'public/refresh.txt',
+      'src/routes/demo/my-feature.tsx.ejs',
+      'src/styles.css',
+      'src/utils.ts',
+    ])
+    expect(readAddOn().routes.map((r: { url: string }) => r.url)).toEqual([
+      '/demo/my-feature',
+    ])
+
+    // Hand-edit styles.css in .add-on/assets
+    fs.writeFileSync(
+      '.add-on/assets/src/styles.css',
+      'body { color: <%= color %>; }\n',
+    )
+
+    // Delete public/refresh.txt and the route, and revert src/utils.ts & src/styles.css to scaffold
+    fs.unlinkSync('public/refresh.txt')
+    fs.unlinkSync('src/routes/demo/my-feature.tsx')
+    fs.writeFileSync('src/utils.ts', 'export const value = 1\n')
+    fs.writeFileSync('src/styles.css', 'body {}\n')
+
+    await initAddOn(environment)
+
+    const addOn = readAddOn()
+    expect(addOn.files).toEqual({
+      'src/styles.css': 'body { color: <%= color %>; }\n',
+    })
+    expect(addOn.routes).toEqual([])
+    expect(fs.existsSync('.add-on/assets/public/refresh.txt')).toBe(false)
+    expect(fs.existsSync('.add-on/assets/src/utils.ts')).toBe(false)
+    expect(
+      fs.existsSync('.add-on/assets/src/routes/demo/my-feature.tsx.ejs'),
+    ).toBe(false)
   })
 })

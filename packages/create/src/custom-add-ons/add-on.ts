@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto'
 import { readFile, watch } from 'node:fs/promises'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 
 import { AddOnCompiledSchema } from '../types.js'
@@ -201,6 +207,7 @@ export async function buildAssetsDirectory(
 
   const extractedHashes = readExtractedHashes()
   let hashesChanged = false
+  const activeTargetRelPaths = new Set<string>()
 
   for (const file of Object.keys(changedFiles).filter(
     (file) => !ADD_ON_IGNORE_FILES.includes(basename(file)),
@@ -228,6 +235,8 @@ export async function buildAssetsDirectory(
         : changedFiles[file]
     }
 
+    activeTargetRelPaths.add(targetRelPath)
+
     const targetPath = resolve(assetsDir, targetRelPath)
     if (existsSync(targetPath)) {
       const currentHash = hashContent(readFileSync(targetPath))
@@ -246,6 +255,37 @@ export async function buildAssetsDirectory(
       extractedHashes[targetRelPath] = newHash
       hashesChanged = true
     }
+  }
+
+  const removedSourcePaths = new Set<string>()
+  for (const [relPath, recordedHash] of Object.entries(extractedHashes)) {
+    if (activeTargetRelPaths.has(relPath)) continue
+
+    const targetPath = resolve(assetsDir, relPath)
+    if (!existsSync(targetPath)) {
+      delete extractedHashes[relPath]
+      hashesChanged = true
+      removedSourcePaths.add(
+        relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath,
+      )
+      continue
+    }
+
+    const currentHash = hashContent(readFileSync(targetPath))
+    if (currentHash === recordedHash) {
+      unlinkSync(targetPath)
+      delete extractedHashes[relPath]
+      hashesChanged = true
+      removedSourcePaths.add(
+        relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath,
+      )
+    }
+  }
+
+  if (removedSourcePaths.size > 0 && info.routes) {
+    info.routes = info.routes.filter(
+      (r) => !r.path || !removedSourcePaths.has(r.path),
+    )
   }
 
   if (hashesChanged) {
