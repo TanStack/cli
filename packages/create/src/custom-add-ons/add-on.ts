@@ -168,8 +168,15 @@ export async function buildAssetsDirectory(
   const ignore = createIgnore(process.cwd())
 
   if (!existsSync(assetsDir)) {
+    // Generated paths are relative, but walking '.' yields './'-prefixed ones.
+    const originalFiles = Object.fromEntries(
+      Object.entries(output.files).map(([file, contents]) => [
+        `./${file}`,
+        contents,
+      ]),
+    )
     const changedFiles: Record<string, string> = {}
-    await compareFilesRecursively('.', ignore, output.files, changedFiles)
+    await compareFilesRecursively('.', ignore, originalFiles, changedFiles)
 
     for (const file of Object.keys(changedFiles).filter(
       (file) => !ADD_ON_IGNORE_FILES.includes(basename(file)),
@@ -202,7 +209,7 @@ export async function updateAddOnInfo(environment: Environment) {
   )
 
   info.packageAdditions = createPackageAdditions(
-    JSON.parse(output.files['./package.json']),
+    JSON.parse(output.files['package.json']),
     JSON.parse((await readFile('package.json')).toString()),
   )
 
