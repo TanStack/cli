@@ -9,7 +9,7 @@ import { showAIAssistant } from "@/store/assistant";
 
 import ProductRecommendation from "./ProductRecommendation";
 
-function Messages({ messages }: { messages: ChatMessages }) {
+function Messages({ messages }: { messages: Readonly<ChatMessages> }) {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

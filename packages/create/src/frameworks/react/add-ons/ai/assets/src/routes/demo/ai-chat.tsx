@@ -56,8 +56,9 @@ function Messages({
 }) {
   const messagesContainerRef = useRef<HTMLDivElement>(null)
 
+  // Keep the newest message in view as messages arrive and stream in.
   useEffect(() => {
-    if (messagesContainerRef.current) {
+    if (messages.length && messagesContainerRef.current) {
       messagesContainerRef.current.scrollTop =
         messagesContainerRef.current.scrollHeight
     }
@@ -114,6 +115,7 @@ function Messages({
                       return (
                         <div
                           className="prose prose-sm min-w-0 max-w-none flex-1"
+                          // biome-ignore lint/suspicious/noArrayIndexKey: text parts have no id and are only appended while streaming
                           key={index}
                         >
                           <Streamdown>{part.content}</Streamdown>
@@ -123,12 +125,15 @@ function Messages({
                     // Guitar recommendation card
                     if (
                       part.type === 'tool-call' &&
+                      // Server tool calls such as getGuitars also arrive here with
+                      // output, but the inferred message type only knows client tools.
+                      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                       part.name === 'recommendGuitar' &&
                       part.output
                     ) {
                       return (
                         <div key={part.id} className="max-w-[80%] mx-auto">
-                          <GuitarRecommendation id={String(part.output?.id)} />
+                          <GuitarRecommendation id={String(part.output.id)} />
                         </div>
                       )
                     }
@@ -138,6 +143,7 @@ function Messages({
                 {/* TTS button for assistant messages */}
                 {message.role === 'assistant' && textContent && (
                   <button
+                    type="button"
                     onClick={() =>
                       isPlaying
                         ? onStopSpeak()
@@ -202,6 +208,7 @@ function ChatPage() {
             {isLoading && (
               <div className="flex items-center justify-center">
                 <button
+                  type="button"
                   onClick={stop}
                   className="demo-button demo-button-danger"
                 >

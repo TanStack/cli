@@ -84,10 +84,14 @@ function ImagePage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+                <label
+                  htmlFor="image-size"
+                  className="mb-2 block text-sm font-medium text-[var(--sea-ink)]"
+                >
                   Size
                 </label>
                 <select
+                  id="image-size"
                   value={size}
                   onChange={(e) => setSize(e.target.value)}
                   disabled={isLoading}
@@ -101,10 +105,14 @@ function ImagePage() {
                 </select>
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+                <label
+                  htmlFor="image-count"
+                  className="mb-2 block text-sm font-medium text-[var(--sea-ink)]"
+                >
                   Count
                 </label>
                 <input
+                  id="image-count"
                   type="number"
                   value={numberOfImages}
                   onChange={(e) =>
@@ -121,10 +129,14 @@ function ImagePage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+              <label
+                htmlFor="image-prompt"
+                className="mb-2 block text-sm font-medium text-[var(--sea-ink)]"
+              >
                 Prompt
               </label>
               <textarea
+                id="image-prompt"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 disabled={isLoading}
@@ -135,6 +147,7 @@ function ImagePage() {
             </div>
 
             <button
+              type="button"
               onClick={handleGenerate}
               disabled={isLoading || !prompt.trim()}
               className="demo-button w-full"
@@ -161,13 +174,15 @@ function ImagePage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {images.map((image, index) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: generated images have no id and keep their order
                     <div key={index} className="relative group">
                       <img
                         src={getImageSrc(image)}
-                        alt={`Generated image ${index + 1}`}
+                        alt={image.revisedPrompt || `Generated result ${index + 1}`}
                         className="w-full rounded-lg border border-[var(--line)]"
                       />
                       <button
+                        type="button"
                         onClick={() => handleDownload(image, index)}
                         className="demo-button absolute right-2 top-2 p-2 opacity-0 transition-opacity group-hover:opacity-100"
                         title="Download image"
