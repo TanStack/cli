@@ -16,6 +16,7 @@ import {
   recursivelyGatherFilesFromEnvironment,
 } from './file-helpers.js'
 import { mergePackageJSON } from './package-json.js'
+import { preserveIntentConfiguration } from './intent-policy.js'
 import {
   mergePnpmWorkspace,
   pnpmBuildDependencies,
@@ -246,6 +247,7 @@ export async function writeFiles(
           currentPackage,
           JSON.parse(generatedContents),
         )
+        preserveIntentConfiguration(mergedPackage, currentPackage)
         relativeOutputFiles[relativeFile] = JSON.stringify(mergedPackage, null, 2)
       }
 
@@ -375,11 +377,9 @@ export async function addToApp(
   }
 
   if (!options?.forced && (await hasPendingGitChanges(environment, cwd))) {
-    environment.error(
-      'You have pending git changes.',
-      'Please commit or stash them before adding add-ons.',
+    throw new Error(
+      'You have pending git changes. Please commit or stash them before adding add-ons.',
     )
-    return
   }
 
   environment.intro(`Adding ${addOns.join(', ')} to the project...`)
@@ -390,6 +390,7 @@ export async function addToApp(
   })
 
   const newOptions = await createOptions(persistedOptions, addOns, cwd)
+  newOptions.intent = options?.intent ?? persistedOptions.intent ?? true
   const needsBuildApproval = newOptions.chosenAddOns.some((addOn) => addOn.command?.allowBuilds?.length) || newOptions.starter?.command?.allowBuilds?.length
   const packageManagerVersion = newOptions.packageManager === 'pnpm' && needsBuildApproval
     ? await detectPnpmVersion(environment, cwd)
@@ -430,15 +431,21 @@ export async function addToApp(
   })
   const s = environment.spinner()
   s.start(`Installing dependencies via ${newOptions.packageManager}...`)
-  await packageManagerInstall(
+  const installResult = await packageManagerInstall(
     environment,
     newOptions.targetDir,
     newOptions.packageManager,
     undefined,
     { updateLockfile: true },
   )
-  s.stop(`Installed dependencies`)
-  environment.finishStep('install-dependencies', 'Dependencies installed')
+  const installMessage = installResult.failed
+    ? `Failed to install dependencies via ${newOptions.packageManager}`
+    : 'Installed dependencies'
+  s.stop(installMessage)
+  environment.finishStep(
+    'install-dependencies',
+    installResult.failed ? installMessage : 'Dependencies installed',
+  )
 
   // Run any post-init special steps for the new add-ons
   const postInitSpecialSteps = new Set<string>([])
@@ -461,8 +468,6 @@ export async function addToApp(
 
   await runNewCommands(environment, persistedOptions, cwd, output, packageManagerVersion)
 
-  const intent = options?.intent ?? persistedOptions.intent ?? true
-  newOptions.intent = intent
   await setupIntent(environment, cwd, newOptions)
 
   environment.startStep({
@@ -473,5 +478,11 @@ export async function addToApp(
   writeConfigFileToEnvironment(environment, newOptions)
   environment.finishStep('write-config-file', 'Config file written')
 
-  environment.outro(`Add-ons ${addOns.join(', ')} added!`)
+  const errors = environment.getErrors()
+  const summary = `Add-ons ${addOns.join(', ')} added!`
+  environment.outro(
+    errors.length
+      ? `${summary}\n\nErrors were encountered while adding add-ons:\n\n${errors.join('\n')}`
+      : summary,
+  )
 }

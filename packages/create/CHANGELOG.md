@@ -1,5 +1,41 @@
 # @tanstack/create
 
+## 0.72.4
+
+### Patch Changes
+
+- Install and run the local Intent CLI for opted-in scaffolds, seed exact dependency permissions only for fresh projects, and preserve existing projects' Intent policies and dependency versions when adding add-ons. ([#513](https://github.com/TanStack/cli/pull/513))
+
+## 0.72.3
+
+### Patch Changes
+
+- Restore the header and footer in the React Router-only starter when examples are enabled. ([#426](https://github.com/TanStack/cli/pull/426))
+
+## 0.72.2
+
+### Patch Changes
+
+- Report failed dependency installation after adding an add-on and show how to retry it. ([#588](https://github.com/TanStack/cli/pull/588))
+
+- Exit with an error when `tanstack add` stops because the app has uncommitted Git changes. ([#587](https://github.com/TanStack/cli/pull/587))
+
+- Use `gpt-image-2.5-flare` instead of the retired `gpt-image-1` in the AI add-on's image generation route. ([#589](https://github.com/TanStack/cli/pull/589))
+
+- Update Paraglide add-on and correct message folder path in README ([#590](https://github.com/TanStack/cli/pull/590))
+
+- Scope starter code styles to page content so they do not obscure the Router Devtools panel. ([#608](https://github.com/TanStack/cli/pull/608))
+
+- Use Tailwind theme utilities while preserving existing scaffold color variables for add-ons and light and dark themes. ([#432](https://github.com/TanStack/cli/pull/432))
+
+## 0.72.1
+
+### Patch Changes
+
+- Upgrade Nitro to 3.0.261211-rc in the Nitro, Railway, Render, and Vercel deployment templates, so Vitest in generated apps exits right after the tests finish instead of waiting 10 seconds. ([#599](https://github.com/TanStack/cli/pull/599))
+
+- Use the current Start server function validator API in the generated Shopify storefront so new Shopify apps no longer fail with `inputValidator is not a function`. ([#596](https://github.com/TanStack/cli/pull/596))
+
 ## 0.72.0
 
 ### Minor Changes
