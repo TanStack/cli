@@ -13,7 +13,6 @@ import { formatCommand } from './utils.js'
 import { detectPnpmVersion, packageManagerInstall } from './package-manager.js'
 import {
   isBase64,
-  isBinaryFile,
   recursivelyGatherFilesFromEnvironment,
 } from './file-helpers.js'
 import { mergePackageJSON } from './package-json.js'
@@ -313,7 +312,7 @@ export async function writeFiles(
         JSON.stringify(newJSON, null, 2),
       )
     } else if (fName !== CONFIG_FILE) {
-      if (isBinaryFile(file) && isBase64(contents)) {
+      if (isBase64(contents)) {
         await environment.writeFileBase64(resolve(cwd, file), contents)
       } else {
         await environment.writeFile(resolve(cwd, file), contents)

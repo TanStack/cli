@@ -231,7 +231,7 @@ describe('initAddOn', () => {
     )
     const compiled = readAddOn()
     expect(compiled.files).toEqual({
-      'public/payload.txt': 'base64::aGVsbG8=',
+      'public/payload.txt': `base64::${Buffer.from('base64::aGVsbG8=').toString('base64')}`,
       'public/hero.png': `base64::${image.toString('base64')}`,
     })
 
@@ -323,5 +323,95 @@ describe('initAddOn', () => {
     expect(
       fs.existsSync('.add-on/assets/src/routes/demo/my-feature.tsx.ejs'),
     ).toBe(false)
+  })
+
+  it('should keep route metadata when a route file is renamed with the same URL', async () => {
+    const environment = await generateProject()
+    vol.fromJSON(
+      {
+        'src/routes/demo/foo.tsx': routeFile('/demo/foo'),
+      },
+      process.cwd(),
+    )
+
+    await initAddOn(environment)
+    expect(readAddOn().routes.map((r: { url: string }) => r.url)).toEqual([
+      '/demo/foo',
+    ])
+
+    fs.unlinkSync('src/routes/demo/foo.tsx')
+    fs.writeFileSync('src/routes/demo.foo.tsx', routeFile('/demo/foo'))
+
+    await initAddOn(environment)
+
+    const addOn = readAddOn()
+    expect(addOn.routes.map((r: { url: string; path: string }) => ({
+      url: r.url,
+      path: r.path,
+    }))).toEqual([{ url: '/demo/foo', path: './src/routes/demo.foo.tsx' }])
+    expect(Object.keys(addOn.files)).toEqual(['src/routes/demo.foo.tsx.ejs'])
+  })
+
+  it('should update route metadata when the route URL changes in the same file', async () => {
+    const environment = await generateProject()
+    vol.fromJSON(
+      {
+        'src/routes/demo/foo.tsx': routeFile('/demo/old'),
+      },
+      process.cwd(),
+    )
+
+    await initAddOn(environment)
+    expect(readAddOn().routes.map((r: { url: string }) => r.url)).toEqual([
+      '/demo/old',
+    ])
+
+    fs.writeFileSync('src/routes/demo/foo.tsx', routeFile('/demo/new'))
+
+    await initAddOn(environment)
+
+    expect(readAddOn().routes.map((r: { url: string }) => r.url)).toEqual([
+      '/demo/new',
+    ])
+  })
+
+  it('should not update route metadata when the extracted route template was hand-edited', async () => {
+    const environment = await generateProject()
+    vol.fromJSON(
+      {
+        'src/routes/demo/foo.tsx': routeFile('/demo/old'),
+      },
+      process.cwd(),
+    )
+
+    await initAddOn(environment)
+
+    const handEdited = '// hand-edited\n' + routeFile('/demo/old')
+    fs.writeFileSync('.add-on/assets/src/routes/demo/foo.tsx.ejs', handEdited)
+    fs.writeFileSync('src/routes/demo/foo.tsx', routeFile('/demo/new'))
+
+    await initAddOn(environment)
+
+    const addOn = readAddOn()
+    expect(addOn.routes.map((r: { url: string }) => r.url)).toEqual([
+      '/demo/old',
+    ])
+    expect(addOn.files['src/routes/demo/foo.tsx.ejs']).toBe(handEdited)
+  })
+
+  it('should re-track untouched extracted assets if .extracted.json is deleted', async () => {
+    const environment = await generateProject()
+    fs.writeFileSync('src/utils.ts', 'export const value = 2\n')
+
+    await initAddOn(environment)
+    expect(readAddOn().files['src/utils.ts']).toBe('export const value = 2\n')
+
+    fs.unlinkSync('.add-on/.extracted.json')
+    await initAddOn(environment)
+
+    fs.writeFileSync('src/utils.ts', 'export const value = 3\n')
+    await initAddOn(environment)
+
+    expect(readAddOn().files['src/utils.ts']).toBe('export const value = 3\n')
   })
 })

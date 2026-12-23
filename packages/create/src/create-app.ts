@@ -1,7 +1,7 @@
 import { basename, resolve } from 'node:path'
 import { configureIntentPolicy, preserveIntentConfiguration } from './intent-policy.js'
 
-import { isBase64, isBinaryFile, isDemoFilePath } from './file-helpers.js'
+import { isBase64, isDemoFilePath } from './file-helpers.js'
 import { formatCommand } from './utils.js'
 import { writeConfigFileToEnvironment } from './config-file.js'
 import {
@@ -113,8 +113,8 @@ async function writeFiles(
     for (const file of files) {
       const contents = await bundle.getFileContents(file)
 
-      const isBinary = isBinaryFile(file) && isBase64(contents)
-      if (isBinary) {
+      const isBinaryFile = isBase64(contents)
+      if (isBinaryFile) {
         await environment.writeFileBase64(
           resolve(options.targetDir, file),
           contents,

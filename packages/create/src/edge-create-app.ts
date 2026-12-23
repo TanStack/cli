@@ -3,7 +3,7 @@ import { createPackageJSON } from './edge-package-json.js'
 import { writePnpmWorkspace } from './pnpm-workspace.js'
 import { createTemplateFile } from './edge-template-file.js'
 import { formatCommand } from './utils.js'
-import { isBase64, isBinaryFile, isDemoFilePath } from './edge-file-helpers.js'
+import { isBase64, isDemoFilePath } from './edge-file-helpers.js'
 import { basenamePath, joinPaths, normalizePath } from './edge-path.js'
 import { resolvePackageJSONLatest } from './npm-resolver.js'
 import { writeConfigFileToEnvironment } from './edge-config-file.js'
@@ -110,7 +110,7 @@ async function writeFiles(
     for (const file of files) {
       const contents = await bundle.getFileContents(file)
 
-      if (isBinaryFile(file) && isBase64(contents)) {
+      if (isBase64(contents)) {
         await environment.writeFileBase64(
           joinPaths(options.targetDir, file),
           contents,

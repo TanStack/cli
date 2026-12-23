@@ -13,7 +13,7 @@ import { AddOnCompiledSchema } from '../types.js'
 import {
   createIgnore,
   getBinaryFile,
-  isBinaryFile,
+  isBase64,
   recursivelyGatherFiles,
 } from '../file-helpers.js'
 import {
@@ -214,34 +214,41 @@ export async function buildAssetsDirectory(
   )) {
     let targetRelPath: string
     let content: string | Buffer
+    let routeEntry: {
+      url: string
+      name: string
+      jsName: string
+      path: string
+    } | null = null
 
-    if (file.includes('/routes/') && !isBinaryFile(file)) {
+    if (file.includes('/routes/') && !isBase64(changedFiles[file])) {
       const { url, code, name, jsName } = templatize(changedFiles[file], file)
-      info.routes ||= []
-      if (!info.routes.find((r) => r.url === url)) {
-        info.routes.push({
-          url,
-          name,
-          jsName,
-          path: file,
-        })
+      routeEntry = {
+        url,
+        name,
+        jsName,
+        path: file,
       }
       targetRelPath = `${file}.ejs`
       content = code
     } else {
       targetRelPath = file
-      content = isBinaryFile(file)
-        ? (getBinaryFile(changedFiles[file]) ?? changedFiles[file])
-        : changedFiles[file]
+      content = getBinaryFile(changedFiles[file]) ?? changedFiles[file]
     }
 
     activeTargetRelPaths.add(targetRelPath)
 
     const targetPath = resolve(assetsDir, targetRelPath)
+    const newHash = hashContent(content)
     if (existsSync(targetPath)) {
       const currentHash = hashContent(readFileSync(targetPath))
       if (extractedHashes[targetRelPath] !== currentHash) {
-        continue
+        if (currentHash === newHash) {
+          extractedHashes[targetRelPath] = newHash
+          hashesChanged = true
+        } else {
+          continue
+        }
       }
     }
 
@@ -250,10 +257,19 @@ export async function buildAssetsDirectory(
     })
     writeFileSync(targetPath, content)
 
-    const newHash = hashContent(content)
     if (extractedHashes[targetRelPath] !== newHash) {
       extractedHashes[targetRelPath] = newHash
       hashesChanged = true
+    }
+
+    if (routeEntry) {
+      info.routes ||= []
+      const existingIndex = info.routes.findIndex((r) => r.path === file)
+      if (existingIndex !== -1) {
+        info.routes[existingIndex] = routeEntry
+      } else {
+        info.routes.push(routeEntry)
+      }
     }
   }
 
