@@ -43,7 +43,9 @@ async function areFileContentsEqual(
     const generatedBytes = Buffer.from(getBinaryFile(generatedContents)!)
     const currentBytes = environment.readFileBuffer
       ? Buffer.from(await environment.readFileBuffer(filePath))
-      : Buffer.from(currentContents, 'utf-8')
+      : isBase64(currentContents)
+        ? Buffer.from(getBinaryFile(currentContents)!)
+        : Buffer.from(currentContents, 'utf-8')
     return currentBytes.equals(generatedBytes)
   }
 

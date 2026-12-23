@@ -15,7 +15,10 @@ import { createApp } from '../src/create-app.js'
 import { loadStarter } from '../src/custom-add-ons/starter.js'
 import { createApp as createEdgeApp } from '../src/edge-create-app.js'
 import { createMemoryEnvironment as createEdgeMemoryEnvironment } from '../src/edge-environment.js'
-import { createDefaultEnvironment } from '../src/environment.js'
+import {
+  createDefaultEnvironment,
+  createMemoryEnvironment,
+} from '../src/environment.js'
 import {
   convertBinaryContentsToBase64,
   recursivelyGatherFiles,
@@ -118,6 +121,7 @@ describe('binary files in compiled templates and add-ons', () => {
       addOnOptions: {},
       git: false,
       install: false,
+      intent: false,
       starter,
     })
 
@@ -182,10 +186,54 @@ describe('binary files in compiled templates and add-ons', () => {
     expect(readFileSync(filePath)).toEqual(updatedBytes)
   })
 
+  it('does not prompt to overwrite identical base64 files in add-to-app with memory environment', async () => {
+    const { environment } = createMemoryEnvironment('/app')
+    const base64Bytes = convertBinaryContentsToBase64(Buffer.from('hello'))
+    const updatedBytes = convertBinaryContentsToBase64(Buffer.from('world'))
+    const filePath = '/app/unchanged.jpg'
+
+    await environment.writeFile(filePath, base64Bytes)
+
+    const confirmSpy = vi.fn().mockResolvedValue(true)
+    environment.confirm = confirmSpy
+
+    await writeFiles(
+      environment,
+      '/app',
+      {
+        files: {
+          [filePath]: base64Bytes,
+        },
+        deletedFiles: [],
+      },
+      false,
+    )
+
+    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(await environment.readFile(filePath)).toBe(base64Bytes)
+
+    await writeFiles(
+      environment,
+      '/app',
+      {
+        files: {
+          [filePath]: updatedBytes,
+        },
+        deletedFiles: [],
+      },
+      false,
+    )
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(await environment.readFile(filePath)).toBe(updatedBytes)
+  })
+
   it('applies _dot_ and __prefix__ path transforms for base64 files in edge createApp', async () => {
     const base64Logo = 'base64::UklGRgD//oA='
+    const base64Banner = 'base64::UklGRt6tvu8='
     const files: Record<string, string> = {
       '_dot_images/logo.webp': base64Logo,
+      'assets/__dark__banner.webp': base64Banner,
       '_dot_images/note.txt': 'hello',
     }
     const { environment, output } = createEdgeMemoryEnvironment('/app')
@@ -206,10 +254,13 @@ describe('binary files in compiled templates and add-ons', () => {
       addOnOptions: {},
       git: false,
       install: false,
+      intent: false,
     })
 
     expect(output.files['_dot_images/logo.webp']).toBeUndefined()
+    expect(output.files['assets/__dark__banner.webp']).toBeUndefined()
     expect(output.files['.images/logo.webp']).toBe(base64Logo)
+    expect(output.files['assets/banner.webp']).toBe(base64Banner)
     expect(output.files['.images/note.txt']).toBe('hello')
   })
 })
