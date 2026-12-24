@@ -4,10 +4,12 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { basename, dirname, resolve } from 'node:path'
+import { basename, dirname, resolve, sep } from 'node:path'
 
 import { AddOnCompiledSchema } from '../types.js'
 import {
@@ -73,6 +75,16 @@ export function camelCase(str: string) {
     .join('')
 }
 
+function routeNames(url: string) {
+  const name = basename(url)
+    .replace('.tsx', '')
+    .replace(/^demo/, '')
+    .replace('.', ' ')
+    .trim()
+
+  return { name, jsName: camelCase(basename(url)) }
+}
+
 export function templatize(routeCode: string, routeFile: string) {
   let code = routeCode
 
@@ -101,15 +113,7 @@ export function templatize(routeCode: string, routeFile: string) {
     console.error(`No route found in the file: ${routeFile}`)
   }
 
-  const name = basename(path)
-    .replace('.tsx', '')
-    .replace(/^demo/, '')
-    .replace('.', ' ')
-    .trim()
-
-  const jsName = camelCase(basename(path))
-
-  return { url: path, code, name, jsName }
+  return { url: path, code, ...routeNames(path) }
 }
 
 export async function validateAddOnSetup(environment: Environment) {
@@ -270,29 +274,49 @@ export async function buildAssetsDirectory(
       info.routes ||= []
       // Authors edit names and icons in info.json, so only touch what moved.
       const existing =
-        info.routes.find((r) => r.path && toRelPath(r.path) === toRelPath(file)) ??
-        info.routes.find((r) => r.url === routeEntry.url)
+        info.routes.find(
+          (r) => r.path && toRelPath(r.path) === toRelPath(file),
+        ) ?? info.routes.find((r) => r.url === routeEntry.url)
       if (!existing) {
         info.routes.push(routeEntry)
       } else if (existing.url !== routeEntry.url) {
-        Object.assign(existing, routeEntry)
-      } else if (existing.path && toRelPath(existing.path) !== toRelPath(file)) {
+        // Names that no longer match the old URL were customized, so keep them.
+        const generated = routeNames(existing.url ?? '')
+        if (existing.name === generated.name) existing.name = routeEntry.name
+        if (existing.jsName === generated.jsName) {
+          existing.jsName = routeEntry.jsName
+        }
+        existing.url = routeEntry.url
+      } else if (
+        existing.path &&
+        toRelPath(existing.path) !== toRelPath(file)
+      ) {
         existing.path = file
       }
     }
   }
 
+  const ownAssetsDir = resolve(realpathSync('.'), ADD_ON_DIR, ASSETS_DIR)
   const removedSourcePaths = new Set<string>()
   for (const [relPath, recordedHash] of Object.entries(extractedHashes)) {
     if (activeTargetRelPaths.has(relPath)) continue
 
-    const targetPath = resolve(assetsDir, relPath)
+    const targetPath = resolve(ownAssetsDir, relPath)
     if (!existsSync(targetPath)) {
       delete extractedHashes[relPath]
       hashesChanged = true
       removedSourcePaths.add(
         toRelPath(relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath),
       )
+      continue
+    }
+
+    // Only clean up regular files in our own assets, never through a symlink.
+    if (
+      !targetPath.startsWith(ownAssetsDir + sep) ||
+      realpathSync(targetPath) !== targetPath ||
+      !statSync(targetPath).isFile()
+    ) {
       continue
     }
 
@@ -376,7 +400,10 @@ export async function devAddOn(environment: Environment) {
     try {
       await updateAddOnInfo(environment)
       await compileAddOn(environment)
-      environment.info('Add-on updated.', 'Compiled add-on.json and refreshed .add-on')
+      environment.info(
+        'Add-on updated.',
+        'Compiled add-on.json and refreshed .add-on',
+      )
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       environment.error('Failed to rebuild add-on.', message)

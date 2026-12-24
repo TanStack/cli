@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fs, vol } from 'memfs'
 
 import { createApp } from '../../src/create-app.js'
-import { camelCase, initAddOn } from '../../src/custom-add-ons/add-on.js'
+import {
+  camelCase,
+  initAddOn,
+  updateAddOnInfo,
+} from '../../src/custom-add-ons/add-on.js'
 import {
   createAppOptionsFromPersisted,
   runCreateApp,
@@ -40,11 +44,14 @@ describe('initAddOn', () => {
   const routeFile = (path: string) =>
     `import { createFileRoute } from '@tanstack/react-router'\n\nexport const Route = createFileRoute('${path}')({ component: () => null })\n`
 
-  async function generateProject() {
+  async function generateProject(
+    extraFrameworkFiles: Record<string, string> = {},
+  ) {
     const frameworkFiles: Record<string, string> = {
       'src/routes/index.tsx': routeFile('/'),
       'src/styles.css': 'body {}\n',
       'src/utils.ts': 'export const value = 1\n',
+      ...extraFrameworkFiles,
     }
     __testClearFrameworks()
     __testRegisterFramework({
@@ -207,9 +214,9 @@ describe('initAddOn', () => {
       '.add-on/assets/src/routes/demo/icon.png',
     ) as Buffer
     expect(asset.toString('hex')).toBe(image.toString('hex'))
-    expect(
-      fs.existsSync('.add-on/assets/src/routes/demo/icon.png.ejs'),
-    ).toBe(false)
+    expect(fs.existsSync('.add-on/assets/src/routes/demo/icon.png.ejs')).toBe(
+      false,
+    )
     const addOn = readAddOn()
     expect(addOn.routes).toEqual([])
     expect(addOn.files).toEqual({
@@ -270,9 +277,9 @@ describe('initAddOn', () => {
       fs.readFileSync(resolve(targetDir, 'public/payload.txt'), 'utf-8'),
     ).toBe('base64::aGVsbG8=')
     expect(
-      (fs.readFileSync(resolve(targetDir, 'public/hero.png')) as Buffer).toString(
-        'hex',
-      ),
+      (
+        fs.readFileSync(resolve(targetDir, 'public/hero.png')) as Buffer
+      ).toString('hex'),
     ).toBe(image.toString('hex'))
   })
 
@@ -345,10 +352,12 @@ describe('initAddOn', () => {
     await initAddOn(environment)
 
     const addOn = readAddOn()
-    expect(addOn.routes.map((r: { url: string; path: string }) => ({
-      url: r.url,
-      path: r.path,
-    }))).toEqual([{ url: '/demo/foo', path: './src/routes/demo.foo.tsx' }])
+    expect(
+      addOn.routes.map((r: { url: string; path: string }) => ({
+        url: r.url,
+        path: r.path,
+      })),
+    ).toEqual([{ url: '/demo/foo', path: './src/routes/demo.foo.tsx' }])
     expect(Object.keys(addOn.files)).toEqual(['src/routes/demo.foo.tsx.ejs'])
   })
 
@@ -417,9 +426,14 @@ describe('initAddOn', () => {
 
   it('should keep route names and icons edited in info.json on later runs', async () => {
     const environment = await generateProject()
-    vol.fromJSON({ 'src/routes/demo/foo.tsx': routeFile('/demo/foo') }, process.cwd())
+    vol.fromJSON(
+      { 'src/routes/demo/foo.tsx': routeFile('/demo/foo') },
+      process.cwd(),
+    )
     await initAddOn(environment)
-    const info = JSON.parse(fs.readFileSync('.add-on/info.json', 'utf-8').toString())
+    const info = JSON.parse(
+      fs.readFileSync('.add-on/info.json', 'utf-8').toString(),
+    )
     info.routes[0].name = 'My Nice Name'
     info.routes[0].icon = 'Star'
     fs.writeFileSync('.add-on/info.json', JSON.stringify(info))
@@ -428,25 +442,150 @@ describe('initAddOn', () => {
   })
   it('should not duplicate a route whose path has no leading ./', async () => {
     const environment = await generateProject()
-    vol.fromJSON({ 'src/routes/demo/foo.tsx': routeFile('/demo/foo') }, process.cwd())
+    vol.fromJSON(
+      { 'src/routes/demo/foo.tsx': routeFile('/demo/foo') },
+      process.cwd(),
+    )
     await initAddOn(environment)
-    const info = JSON.parse(fs.readFileSync('.add-on/info.json', 'utf-8').toString())
+    const info = JSON.parse(
+      fs.readFileSync('.add-on/info.json', 'utf-8').toString(),
+    )
     info.routes[0].path = 'src/routes/demo/foo.tsx'
     fs.writeFileSync('.add-on/info.json', JSON.stringify(info))
     await initAddOn(environment)
-    expect(readAddOn().routes.map((r: { url: string }) => r.url)).toEqual(['/demo/foo'])
+    expect(readAddOn().routes.map((r: { url: string }) => r.url)).toEqual([
+      '/demo/foo',
+    ])
   })
 
   it('should keep an edited route name when its file is renamed', async () => {
     const environment = await generateProject()
-    vol.fromJSON({ 'src/routes/demo/foo.tsx': routeFile('/demo/foo') }, process.cwd())
+    vol.fromJSON(
+      { 'src/routes/demo/foo.tsx': routeFile('/demo/foo') },
+      process.cwd(),
+    )
     await initAddOn(environment)
-    const info = JSON.parse(fs.readFileSync('.add-on/info.json', 'utf-8').toString())
+    const info = JSON.parse(
+      fs.readFileSync('.add-on/info.json', 'utf-8').toString(),
+    )
     info.routes[0].name = 'Nice'
     fs.writeFileSync('.add-on/info.json', JSON.stringify(info))
     fs.unlinkSync('src/routes/demo/foo.tsx')
     fs.writeFileSync('src/routes/demo.foo.tsx', routeFile('/demo/foo'))
     await initAddOn(environment)
-    expect(readAddOn().routes).toEqual([{ ...info.routes[0], path: './src/routes/demo.foo.tsx' }])
+    expect(readAddOn().routes).toEqual([
+      { ...info.routes[0], path: './src/routes/demo.foo.tsx' },
+    ])
+  })
+
+  it('should keep custom route names and refresh generated ones when the URL changes', async () => {
+    const environment = await generateProject()
+    vol.fromJSON(
+      {
+        'src/routes/demo/a.tsx': routeFile('/demo/old-a'),
+        'src/routes/demo/b.tsx': routeFile('/demo/old-b'),
+      },
+      process.cwd(),
+    )
+    await initAddOn(environment)
+
+    const info = JSON.parse(
+      fs.readFileSync('.add-on/info.json', 'utf-8').toString(),
+    )
+    const custom = { name: 'My Nice Name', jsName: 'MyNiceRoute', icon: 'Star' }
+    Object.assign(
+      info.routes.find((r: { url: string }) => r.url === '/demo/old-a'),
+      custom,
+    )
+    fs.writeFileSync('.add-on/info.json', JSON.stringify(info))
+    fs.writeFileSync('src/routes/demo/a.tsx', routeFile('/demo/new-a'))
+    fs.writeFileSync('src/routes/demo/b.tsx', routeFile('/demo/new-b'))
+    await initAddOn(environment)
+
+    expect(readAddOn().routes).toEqual([
+      { ...custom, url: '/demo/new-a', path: './src/routes/demo/a.tsx' },
+      {
+        name: 'new-b',
+        jsName: 'NewB',
+        url: '/demo/new-b',
+        path: './src/routes/demo/b.tsx',
+      },
+    ])
+  })
+
+  it.each([
+    [
+      'literal text',
+      { 'public/a.txt.ejs': '<%- "base64::aGVsbG8=" %>' },
+      'base64::aGVsbG8=',
+    ],
+    ['encoded text', { 'public/a.txt': 'base64::aGVsbG8=' }, 'hello'],
+    ['an empty file', { 'public/a.txt': '' }, ''],
+  ])(
+    'should skip an unchanged file generated from %s',
+    async (_, files, onDisk) => {
+      const environment = await generateProject(files)
+      fs.writeFileSync('public/a.txt', onDisk)
+      await initAddOn(environment)
+      expect(readAddOn().files).toEqual({})
+
+      fs.writeFileSync('public/a.txt', 'edited')
+      await initAddOn(environment)
+      expect(readAddOn().files).toEqual({ 'public/a.txt': 'edited' })
+    },
+  )
+
+  describe('stale asset cleanup', () => {
+    const stale = 'export const value = 2\n'
+
+    // Extracts src/utils.ts, then reverts it so its copy becomes stale.
+    async function extractThenRevert(beforeCleanup: () => void) {
+      const environment = await generateProject()
+      fs.writeFileSync('src/utils.ts', stale)
+      await initAddOn(environment)
+      beforeCleanup()
+      fs.writeFileSync('src/utils.ts', 'export const value = 1\n')
+      await updateAddOnInfo(environment)
+    }
+
+    it('should not delete files outside the assets directory', async () => {
+      await extractThenRevert(() => {
+        const hashes = JSON.parse(
+          fs.readFileSync('.add-on/.extracted.json', 'utf-8').toString(),
+        )
+        hashes['../../outside.ts'] = hashes['./src/utils.ts']
+        fs.writeFileSync('.add-on/.extracted.json', JSON.stringify(hashes))
+        fs.writeFileSync('outside.ts', stale)
+      })
+
+      expect(fs.existsSync('outside.ts')).toBe(true)
+      expect(fs.existsSync('.add-on/assets/src/utils.ts')).toBe(false)
+    })
+
+    it.each([
+      '.add-on/assets/src/utils.ts',
+      '.add-on/assets/src',
+      '.add-on/assets',
+    ])('should not delete through a symlink at %s', async (link) => {
+      const target = resolve('shared')
+      await extractThenRevert(() => {
+        fs.renameSync(link, target)
+        fs.symlinkSync(target, link)
+      })
+
+      expect(fs.readFileSync('.add-on/assets/src/utils.ts', 'utf-8')).toBe(
+        stale,
+      )
+      expect(fs.lstatSync(link).isSymbolicLink()).toBe(true)
+    })
+
+    it('should ignore a directory that replaced an extracted file', async () => {
+      await extractThenRevert(() => {
+        fs.unlinkSync('.add-on/assets/src/utils.ts')
+        fs.mkdirSync('.add-on/assets/src/utils.ts')
+      })
+
+      expect(fs.existsSync('.add-on/assets/src/utils.ts')).toBe(true)
+    })
   })
 })

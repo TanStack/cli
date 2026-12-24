@@ -5,7 +5,7 @@ import { createMemoryEnvironment } from '../environment.js'
 import { finalizeAddOns, populateAddOnOptionsDefaults } from '../add-ons.js'
 import { getFrameworkById } from '../frameworks.js'
 import { readConfigFileFromEnvironment } from '../config-file.js'
-import { readFileHelper, toCleanPath } from '../file-helpers.js'
+import { getBinaryFile, readFileHelper, toCleanPath } from '../file-helpers.js'
 import { loadStarter } from '../custom-add-ons/starter.js'
 
 import type { Environment, Options, SerializedOptions } from '../types.js'
@@ -67,9 +67,12 @@ export async function createAppOptionsFromPersisted(
   /* eslint-enable unused-imports/no-unused-vars */
   const framework = getFrameworkById(rest.framework)
   const bundler = json.bundler ?? 'vite'
-  const chosenAddOns = await finalizeAddOns(framework!, json.mode!, [
-    ...json.chosenAddOns,
-  ], bundler)
+  const chosenAddOns = await finalizeAddOns(
+    framework!,
+    json.mode!,
+    [...json.chosenAddOns],
+    bundler,
+  )
   return {
     ...rest,
     mode: json.mode!,
@@ -131,6 +134,16 @@ export async function runCreateApp(options: Required<Options>) {
   return output
 }
 
+function isUnchanged(generated: string | undefined, contents: string) {
+  if (generated === undefined) return false
+  const onDisk = Buffer.from(getBinaryFile(contents) ?? contents)
+  // Generated text can itself start with `base64::`, so also try it literally.
+  return (
+    onDisk.equals(Buffer.from(getBinaryFile(generated) ?? generated)) ||
+    onDisk.equals(Buffer.from(generated))
+  )
+}
+
 export async function compareFilesRecursively(
   path: string,
   ignore: (filePath: string) => boolean,
@@ -145,7 +158,7 @@ export async function compareFilesRecursively(
         await compareFilesRecursively(filePath, ignore, original, changedFiles)
       } else {
         const contents = await readFileHelper(filePath)
-        if (!original[filePath] || original[filePath] !== contents) {
+        if (!isUnchanged(original[filePath], contents)) {
           changedFiles[filePath] = contents
         }
       }
