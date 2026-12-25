@@ -1,5 +1,11 @@
 # @tanstack/create
 
+## 0.73.0
+
+### Minor Changes
+
+- Generate React and Solid Cloudflare apps with Vite plugin v2 and `cloudflare.config.ts`. The generated deploy script uses `cf` to publish the Vite build. ([#620](https://github.com/TanStack/cli/pull/620))
+
 ## 0.72.5
 
 ### Patch Changes
