@@ -219,7 +219,8 @@ export async function writeFiles(
 
   // Ignored files still need merge and overwrite protection when targeted.
   const outputTargets = new Set(Object.keys(relativeOutputFiles))
-  if (Object.prototype.hasOwnProperty.call(relativeOutputFiles, 'pnpm-workspace.yaml')) {
+  const workspace = 'pnpm-workspace.yaml'
+  if (outputTargets.has(workspace)) {
     outputTargets.add('.npmrc')
   }
   for (const relativeFile of outputTargets) {
@@ -236,15 +237,29 @@ export async function writeFiles(
   for (const [relativeFile, generatedContents] of Object.entries(
     relativeOutputFiles,
   )) {
-    if (relativeFile === 'pnpm-workspace.yaml') {
-      const generatedPackage = relativeOutputFiles['package.json']
-      if (generatedPackage) {
-        const currentPackage = currentFiles['package.json'] ? JSON.parse(currentFiles['package.json']) : {}
-        const mergedPackage = mergePackageJSON(currentPackage, JSON.parse(generatedPackage))
-        relativeOutputFiles[relativeFile] = await mergePnpmWorkspace(currentFiles[relativeFile] ?? generatedContents, pnpmBuildDependencies(mergedPackage), pnpmBuildDependencies(currentPackage))
+    // Check engine compatibility before any files are deleted or written.
+    if (basename(relativeFile) === 'package.json') {
+      const currentPackage =
+        relativeFile in currentFiles ? JSON.parse(currentFiles[relativeFile]) : {}
+      let mergedPackage = currentPackage
+      if (currentFiles[relativeFile] !== generatedContents) {
+        mergedPackage = mergePackageJSON(
+          currentPackage,
+          JSON.parse(generatedContents),
+        )
+        preserveIntentConfiguration(mergedPackage, currentPackage)
+        relativeOutputFiles[relativeFile] = JSON.stringify(mergedPackage, null, 2)
+      }
+
+      if (relativeFile === 'package.json' && outputTargets.has(workspace)) {
+        relativeOutputFiles[workspace] = await mergePnpmWorkspace(
+          currentFiles[workspace] ?? relativeOutputFiles[workspace],
+          pnpmBuildDependencies(mergedPackage),
+          pnpmBuildDependencies(currentPackage),
+        )
         const npmrc = await standalonePnpmNpmrc(
-          currentFiles[relativeFile],
-          relativeOutputFiles[relativeFile],
+          currentFiles[workspace],
+          relativeOutputFiles[workspace],
           relativeOutputFiles['.npmrc'] ?? currentFiles['.npmrc'],
         )
         if (npmrc !== undefined) relativeOutputFiles['.npmrc'] = npmrc
@@ -299,24 +314,12 @@ export async function writeFiles(
   })
 
   for (const file of [...changedFiles, ...overwrittenFiles]) {
-    const fName = basename(file)
+    if (basename(file) === CONFIG_FILE) continue
     const contents = relativeOutputFiles[file]
-    if (fName === 'package.json') {
-      const currentJson = JSON.parse(
-        await environment.readFile(resolve(cwd, file)),
-      )
-      const newJSON = mergePackageJSON(currentJson, JSON.parse(contents))
-      preserveIntentConfiguration(newJSON, currentJson)
-      await environment.writeFile(
-        resolve(cwd, file),
-        JSON.stringify(newJSON, null, 2),
-      )
-    } else if (fName !== CONFIG_FILE) {
-      if (isBase64(contents)) {
-        await environment.writeFileBase64(resolve(cwd, file), contents)
-      } else {
-        await environment.writeFile(resolve(cwd, file), contents)
-      }
+    if (isBase64(contents)) {
+      await environment.writeFileBase64(resolve(cwd, file), contents)
+    } else {
+      await environment.writeFile(resolve(cwd, file), contents)
     }
   }
 

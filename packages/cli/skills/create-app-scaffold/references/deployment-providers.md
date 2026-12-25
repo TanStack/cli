@@ -1,7 +1,5 @@
 # Deployment Provider Options
 
-Targets `@tanstack/cli` v0.61.0.
-
 ## Common providers
 
 - `cloudflare`
@@ -20,3 +18,11 @@ npx @tanstack/cli create app --deployment vercel -y
 ```
 
 Deployment providers are exclusive; choose one per scaffold.
+
+## Rsbuild
+
+The `nitro`, `railway`, `render`, `vercel`, and `netlify` deployment ids are
+available for full TanStack Start projects with `--build-tool rsbuild`.
+These adapters use Nitro's experimental integration and require Node.js
+>=22.22 and Rsbuild >=2.3. Cloudflare requires Vite. Router-only projects
+do not support deployment adapters.
