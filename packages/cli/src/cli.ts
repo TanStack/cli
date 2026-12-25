@@ -409,6 +409,7 @@ export function cli({
     '.tanstack',
     '.nitro',
     '.wrangler',
+    '.cloudflare',
   ])
 
   function findDemoFiles(root: string): Array<string> {

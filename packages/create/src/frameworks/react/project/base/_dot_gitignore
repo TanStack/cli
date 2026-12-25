@@ -7,6 +7,8 @@ dist-ssr
 .nitro
 .tanstack
 .wrangler
+.cloudflare
+.dev.vars*
 .output
 .vinxi
 __unconfig*

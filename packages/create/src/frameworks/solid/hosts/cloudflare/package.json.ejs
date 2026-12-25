@@ -1,12 +1,12 @@
 {
   "scripts": {
-    "deploy": "<%= packageManager %> run build && wrangler deploy"
+    "deploy": "<%= packageManager %> run build && cf deploy --prebuilt"
   },
   "dependencies": {
-    "@cloudflare/vite-plugin": "^1.26.0"
+    "@cloudflare/vite-plugin": "^2.2.3"
   },
   "devDependencies": {
-    "wrangler": "^4.70.0"
+    "cf": "^1.4.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": ["sharp", "workerd"]
