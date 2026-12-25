@@ -12,6 +12,7 @@ import {
 import { formatCommand } from './utils.js'
 import { detectPnpmVersion, packageManagerInstall } from './package-manager.js'
 import {
+  getBinaryFile,
   isBase64,
   recursivelyGatherFilesFromEnvironment,
 } from './file-helpers.js'
@@ -31,6 +32,28 @@ import type { PersistedOptions } from './config-file.js'
 
 const ENV_FILE_NAMES = new Set(['.env', '.env.local', '.env.example'])
 const ENV_VARIABLE_PATTERN = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/
+
+async function areFileContentsEqual(
+  environment: Environment,
+  filePath: string,
+  currentContents: string,
+  generatedContents: string,
+): Promise<boolean> {
+  if (isBase64(generatedContents)) {
+    // Text read without byte access may be lossy, so it cannot prove equality.
+    if (!environment.readFileBuffer && !isBase64(currentContents)) {
+      return false
+    }
+
+    const generatedBytes = Buffer.from(getBinaryFile(generatedContents)!)
+    const currentBytes = environment.readFileBuffer
+      ? Buffer.from(await environment.readFileBuffer(filePath))
+      : Buffer.from(getBinaryFile(currentContents)!)
+    return currentBytes.equals(generatedBytes)
+  }
+
+  return currentContents === generatedContents
+}
 
 function mergeEnvFileContents(existing: string, generated: string) {
   const declaredVariables = new Set<string>()
@@ -265,7 +288,13 @@ export async function writeFiles(
   const changedFiles: Array<string> = []
   for (const relativeFile of Object.keys(relativeOutputFiles)) {
     if (Object.prototype.hasOwnProperty.call(currentFiles, relativeFile)) {
-      if (currentFiles[relativeFile] !== relativeOutputFiles[relativeFile]) {
+      const isEqual = await areFileContentsEqual(
+        environment,
+        resolve(cwd, relativeFile),
+        currentFiles[relativeFile],
+        relativeOutputFiles[relativeFile],
+      )
+      if (!isEqual) {
         overwrittenFiles.push(relativeFile)
       }
     } else {

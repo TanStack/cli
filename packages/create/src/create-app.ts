@@ -16,7 +16,7 @@ import {
 import { createPackageJSON } from './package-json.js'
 import { writePnpmWorkspace } from './pnpm-workspace.js'
 import { resolvePackageJSONLatest } from './npm-resolver.js'
-import { createTemplateFile } from './template-file.js'
+import { createTemplateFile, transformFilePath } from './template-file.js'
 import { installShadcnComponents } from './integrations/shadcn.js'
 import { setupGit } from './integrations/git.js'
 import { setupIntent } from './integrations/intent.js'
@@ -116,7 +116,7 @@ async function writeFiles(
       const isBinaryFile = isBase64(contents)
       if (isBinaryFile) {
         await environment.writeFileBase64(
-          resolve(options.targetDir, file),
+          resolve(options.targetDir, transformFilePath(file)),
           contents,
         )
       } else {

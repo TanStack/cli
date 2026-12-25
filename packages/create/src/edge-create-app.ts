@@ -1,7 +1,10 @@
 import { configureIntentPolicy, preserveIntentConfiguration } from './intent-policy.js'
 import { createPackageJSON } from './edge-package-json.js'
 import { writePnpmWorkspace } from './pnpm-workspace.js'
-import { createTemplateFile } from './edge-template-file.js'
+import {
+  createTemplateFile,
+  transformFilePath,
+} from './edge-template-file.js'
 import { formatCommand } from './utils.js'
 import { isBase64, isDemoFilePath } from './edge-file-helpers.js'
 import { basenamePath, joinPaths, normalizePath } from './edge-path.js'
@@ -112,7 +115,7 @@ async function writeFiles(
 
       if (isBase64(contents)) {
         await environment.writeFileBase64(
-          joinPaths(options.targetDir, file),
+          joinPaths(options.targetDir, transformFilePath(file)),
           contents,
         )
       } else {
