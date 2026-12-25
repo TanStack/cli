@@ -9,6 +9,18 @@
   "priority": 26,
   "link": "https://www.better-auth.com",
   "modes": ["file-router"],
+  "options": {
+    "github": {
+      "type": "select",
+      "label": "GitHub sign-in",
+      "description": "Add a GitHub sign-in button. In development it signs in through Mockatoo's free hosted mock, so you need a GitHub OAuth app only when you deploy.",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "None (email and password only)" },
+        { "value": "mockatoo", "label": "GitHub, with a mock provider in development (Mockatoo)" }
+      ]
+    }
+  },
   "routes": [
     {
       "url": "/demo/better-auth",

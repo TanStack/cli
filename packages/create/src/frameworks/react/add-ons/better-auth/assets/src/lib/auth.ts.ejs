@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
-
+<% if (addOnOption['better-auth']?.github === 'mockatoo') { %>import { mockGitHub } from '@mockatoo/connect-better-auth'
+<% } %>
 <% if (addOnEnabled.drizzle) { %>
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { db } from '../db/index'
@@ -8,7 +9,15 @@ import { db } from '../db/index'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { prisma } from '../db'
 <% } %>
-export const auth = betterAuth({
+<% if (addOnOption['better-auth']?.github === 'mockatoo') { %>const github = {
+  clientId: process.env.GITHUB_CLIENT_ID ?? '',
+  clientSecret: process.env.GITHUB_CLIENT_SECRET ?? '',
+}
+// In development, GitHub sign-in goes to Mockatoo's hosted mock, so it works
+// without a GitHub OAuth app. Production builds use the real GitHub provider.
+const useMockGitHub = import.meta.env.DEV
+
+<% } %>export const auth = betterAuth({
 <% if (addOnEnabled.drizzle) { %>
   database: drizzleAdapter(db, { provider: '<%= addOnOption.drizzle.database === 'postgresql' ? 'pg' : addOnOption.drizzle.database %>' }),
 <% } else if (addOnEnabled.prisma) { %>
@@ -17,5 +26,10 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-  plugins: [tanstackStartCookies()],
-})
+<% if (addOnOption['better-auth']?.github === 'mockatoo') { %>  socialProviders: useMockGitHub ? {} : { github },
+  plugins: [
+    ...(useMockGitHub ? [mockGitHub(github)] : []),
+    tanstackStartCookies(),
+  ],
+<% } else { %>  plugins: [tanstackStartCookies()],
+<% } %>})
