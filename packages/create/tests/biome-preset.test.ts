@@ -35,10 +35,13 @@ describe.each([['react', react], ['solid', solid]] as const)('Biome presets for 
       expect(pkg.devDependencies.ultracite).toBe('8.3.1')
       expect(config.extends).toEqual(['ultracite/biome/core', `ultracite/biome/${id}`])
       expect(config.overrides[0].linter.rules.style.useFilenamingConvention.level).toBe('error')
+      // Without it, Biome doesn't know the starter's theme colors and reports their class order
+      expect(config.tailwind).toEqual({ stylesheet: './src/styles.css' })
     } else {
       expect(pkg.devDependencies.ultracite).toBeUndefined()
       expect(config.extends).toBeUndefined()
       expect(config.overrides).toBeUndefined()
+      expect(config.tailwind).toBeUndefined()
     }
   })
 })
