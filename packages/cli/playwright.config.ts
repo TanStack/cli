@@ -22,6 +22,11 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     channel: 'chrome',
+    // Chrome's updater can inherit Playwright's stderr pipe and delay teardown.
+    launchOptions:
+      process.platform === 'darwin'
+        ? { args: ['--disable-updater-scheduler'] }
+        : undefined,
     serviceWorkers: 'block',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
