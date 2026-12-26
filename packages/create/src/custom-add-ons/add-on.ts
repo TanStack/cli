@@ -197,6 +197,7 @@ function readExtractedHashes(): Record<string, string> {
 export async function buildAssetsDirectory(
   output: {
     files: Record<string, string>
+    base64Files?: Set<string>
   },
   info: AddOnInfo,
 ) {
@@ -210,8 +211,17 @@ export async function buildAssetsDirectory(
       contents,
     ]),
   )
+  const originalBase64Files = new Set(
+    Array.from(output.base64Files ?? [], (file) => `./${file}`),
+  )
   const changedFiles: Record<string, string> = {}
-  await compareFilesRecursively('.', ignore, originalFiles, changedFiles)
+  await compareFilesRecursively(
+    '.',
+    ignore,
+    originalFiles,
+    changedFiles,
+    originalBase64Files,
+  )
 
   const extractedHashes = readExtractedHashes()
   let hashesChanged = false
@@ -276,7 +286,12 @@ export async function buildAssetsDirectory(
       const existing =
         info.routes.find(
           (r) => r.path && toRelPath(r.path) === toRelPath(file),
-        ) ?? info.routes.find((r) => r.url === routeEntry.url)
+        ) ??
+        info.routes.find(
+          (r) =>
+            r.url === routeEntry.url &&
+            (!r.path || !existsSync(toRelPath(r.path))),
+        )
       if (!existing) {
         info.routes.push(routeEntry)
       } else if (existing.url !== routeEntry.url) {

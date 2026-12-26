@@ -513,25 +513,63 @@ describe('initAddOn', () => {
     ])
   })
 
+  it('should not reassign an existing route entry by URL while its source file still exists', async () => {
+    const environment = await generateProject()
+    vol.fromJSON(
+      { 'src/routes/demo/z.tsx': routeFile('/demo/x') },
+      process.cwd(),
+    )
+    await initAddOn(environment)
+
+    const info = JSON.parse(
+      fs.readFileSync('.add-on/info.json', 'utf-8').toString(),
+    )
+    const custom = { name: 'Custom X', jsName: 'CustomX', icon: 'Star' }
+    Object.assign(info.routes[0], custom)
+    fs.writeFileSync('.add-on/info.json', JSON.stringify(info))
+
+    fs.writeFileSync('src/routes/demo/a.tsx', routeFile('/demo/x'))
+    fs.writeFileSync('src/routes/demo/z.tsx', routeFile('/demo/y'))
+    await initAddOn(environment)
+
+    expect(readAddOn().routes).toEqual([
+      { ...custom, url: '/demo/y', path: './src/routes/demo/z.tsx' },
+      {
+        name: 'x',
+        jsName: 'X',
+        url: '/demo/x',
+        path: './src/routes/demo/a.tsx',
+      },
+    ])
+  })
+
   it.each([
     [
       'literal text',
       { 'public/a.txt.ejs': '<%- "base64::aGVsbG8=" %>' },
       'base64::aGVsbG8=',
+      'hello',
+      'hello',
     ],
-    ['encoded text', { 'public/a.txt': 'base64::aGVsbG8=' }, 'hello'],
-    ['an empty file', { 'public/a.txt': '' }, ''],
+    [
+      'encoded text',
+      { 'public/a.txt': 'base64::aGVsbG8=' },
+      'hello',
+      'base64::aGVsbG8=',
+      `base64::${Buffer.from('base64::aGVsbG8=').toString('base64')}`,
+    ],
+    ['an empty file', { 'public/a.txt': '' }, '', 'edited', 'edited'],
   ])(
     'should skip an unchanged file generated from %s',
-    async (_, files, onDisk) => {
+    async (_, files, onDisk, edited, expected) => {
       const environment = await generateProject(files)
       fs.writeFileSync('public/a.txt', onDisk)
       await initAddOn(environment)
       expect(readAddOn().files).toEqual({})
 
-      fs.writeFileSync('public/a.txt', 'edited')
+      fs.writeFileSync('public/a.txt', edited)
       await initAddOn(environment)
-      expect(readAddOn().files).toEqual({ 'public/a.txt': 'edited' })
+      expect(readAddOn().files).toEqual({ 'public/a.txt': expected })
     },
   )
 

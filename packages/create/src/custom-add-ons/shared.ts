@@ -118,6 +118,50 @@ export async function runCreateApp(options: Required<Options>) {
   const { environment, output } = createMemoryEnvironment()
 
   const targetDir = resolve(process.cwd())
+  const base64Files = new Set<string>()
+  const toKey = (path: string) =>
+    toCleanPath(resolve(process.cwd(), path), targetDir)
+
+  const startRun = environment.startRun
+  environment.startRun = () => {
+    base64Files.clear()
+    startRun()
+  }
+
+  const writeFile = environment.writeFile
+  environment.writeFile = (path, contents) => {
+    base64Files.delete(toKey(path))
+    return writeFile(path, contents)
+  }
+
+  const writeFileBase64 = environment.writeFileBase64
+  environment.writeFileBase64 = (path, contents) => {
+    base64Files.add(toKey(path))
+    return writeFileBase64(path, contents)
+  }
+
+  const appendFile = environment.appendFile
+  environment.appendFile = (path, contents) => {
+    base64Files.delete(toKey(path))
+    return appendFile(path, contents)
+  }
+
+  const copyFile = environment.copyFile
+  environment.copyFile = (from, to) => {
+    const dest = toKey(to)
+    if (base64Files.has(toKey(from))) {
+      base64Files.add(dest)
+    } else {
+      base64Files.delete(dest)
+    }
+    return copyFile(from, to)
+  }
+
+  const deleteFile = environment.deleteFile
+  environment.deleteFile = (path) => {
+    base64Files.delete(toKey(path))
+    return deleteFile(path)
+  }
 
   await createApp(environment, {
     ...options,
@@ -131,17 +175,20 @@ export async function runCreateApp(options: Required<Options>) {
     ]),
   )
 
-  return output
+  return { ...output, base64Files }
 }
 
-function isUnchanged(generated: string | undefined, contents: string) {
+function isUnchanged(
+  generated: string | undefined,
+  contents: string,
+  isBase64Generated: boolean,
+) {
   if (generated === undefined) return false
   const onDisk = Buffer.from(getBinaryFile(contents) ?? contents)
-  // Generated text can itself start with `base64::`, so also try it literally.
-  return (
-    onDisk.equals(Buffer.from(getBinaryFile(generated) ?? generated)) ||
-    onDisk.equals(Buffer.from(generated))
-  )
+  const expected = isBase64Generated
+    ? Buffer.from(getBinaryFile(generated) ?? generated)
+    : Buffer.from(generated)
+  return onDisk.equals(expected)
 }
 
 export async function compareFilesRecursively(
@@ -149,16 +196,29 @@ export async function compareFilesRecursively(
   ignore: (filePath: string) => boolean,
   original: Record<string, string>,
   changedFiles: Record<string, string>,
+  base64Files?: Set<string>,
 ) {
   const files = await readdir(path, { withFileTypes: true })
   for (const file of files) {
     const filePath = `${path}/${file.name}`
     if (!ignore(file.name)) {
       if (file.isDirectory()) {
-        await compareFilesRecursively(filePath, ignore, original, changedFiles)
+        await compareFilesRecursively(
+          filePath,
+          ignore,
+          original,
+          changedFiles,
+          base64Files,
+        )
       } else {
         const contents = await readFileHelper(filePath)
-        if (!isUnchanged(original[filePath], contents)) {
+        if (
+          !isUnchanged(
+            original[filePath],
+            contents,
+            base64Files?.has(filePath) ?? false,
+          )
+        ) {
           changedFiles[filePath] = contents
         }
       }
