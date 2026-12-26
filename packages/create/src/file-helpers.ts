@@ -13,7 +13,8 @@ export function readFileHelper(path: string): string {
   if (isBinaryFile(path)) {
     return `base64::${readFileSync(path).toString('base64')}`
   } else {
-    return readFileSync(path, 'utf-8').toString()
+    const t = readFileSync(path, 'utf-8').toString()
+    return isBase64(t) ? convertBinaryContentsToBase64(t) : t
   }
 }
 

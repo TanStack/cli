@@ -5,7 +5,7 @@ import { createMemoryEnvironment } from '../environment.js'
 import { finalizeAddOns, populateAddOnOptionsDefaults } from '../add-ons.js'
 import { getFrameworkById } from '../frameworks.js'
 import { readConfigFileFromEnvironment } from '../config-file.js'
-import { readFileHelper, toCleanPath } from '../file-helpers.js'
+import { getBinaryFile, readFileHelper, toCleanPath } from '../file-helpers.js'
 import { loadStarter } from '../custom-add-ons/starter.js'
 
 import type { Environment, Options, SerializedOptions } from '../types.js'
@@ -67,9 +67,12 @@ export async function createAppOptionsFromPersisted(
   /* eslint-enable unused-imports/no-unused-vars */
   const framework = getFrameworkById(rest.framework)
   const bundler = json.bundler ?? 'vite'
-  const chosenAddOns = await finalizeAddOns(framework!, json.mode!, [
-    ...json.chosenAddOns,
-  ], bundler)
+  const chosenAddOns = await finalizeAddOns(
+    framework!,
+    json.mode!,
+    [...json.chosenAddOns],
+    bundler,
+  )
   return {
     ...rest,
     mode: json.mode!,
@@ -115,6 +118,50 @@ export async function runCreateApp(options: Required<Options>) {
   const { environment, output } = createMemoryEnvironment()
 
   const targetDir = resolve(process.cwd())
+  const base64Files = new Set<string>()
+  const toKey = (path: string) =>
+    toCleanPath(resolve(process.cwd(), path), targetDir)
+
+  const startRun = environment.startRun
+  environment.startRun = () => {
+    base64Files.clear()
+    startRun()
+  }
+
+  const writeFile = environment.writeFile
+  environment.writeFile = (path, contents) => {
+    base64Files.delete(toKey(path))
+    return writeFile(path, contents)
+  }
+
+  const writeFileBase64 = environment.writeFileBase64
+  environment.writeFileBase64 = (path, contents) => {
+    base64Files.add(toKey(path))
+    return writeFileBase64(path, contents)
+  }
+
+  const appendFile = environment.appendFile
+  environment.appendFile = (path, contents) => {
+    base64Files.delete(toKey(path))
+    return appendFile(path, contents)
+  }
+
+  const copyFile = environment.copyFile
+  environment.copyFile = (from, to) => {
+    const dest = toKey(to)
+    if (base64Files.has(toKey(from))) {
+      base64Files.add(dest)
+    } else {
+      base64Files.delete(dest)
+    }
+    return copyFile(from, to)
+  }
+
+  const deleteFile = environment.deleteFile
+  environment.deleteFile = (path) => {
+    base64Files.delete(toKey(path))
+    return deleteFile(path)
+  }
 
   await createApp(environment, {
     ...options,
@@ -128,7 +175,20 @@ export async function runCreateApp(options: Required<Options>) {
     ]),
   )
 
-  return output
+  return { ...output, base64Files }
+}
+
+function isUnchanged(
+  generated: string | undefined,
+  contents: string,
+  isBase64Generated: boolean,
+) {
+  if (generated === undefined) return false
+  const onDisk = Buffer.from(getBinaryFile(contents) ?? contents)
+  const expected = isBase64Generated
+    ? Buffer.from(getBinaryFile(generated) ?? generated)
+    : Buffer.from(generated)
+  return onDisk.equals(expected)
 }
 
 export async function compareFilesRecursively(
@@ -136,16 +196,29 @@ export async function compareFilesRecursively(
   ignore: (filePath: string) => boolean,
   original: Record<string, string>,
   changedFiles: Record<string, string>,
+  base64Files?: Set<string>,
 ) {
   const files = await readdir(path, { withFileTypes: true })
   for (const file of files) {
     const filePath = `${path}/${file.name}`
     if (!ignore(file.name)) {
       if (file.isDirectory()) {
-        await compareFilesRecursively(filePath, ignore, original, changedFiles)
+        await compareFilesRecursively(
+          filePath,
+          ignore,
+          original,
+          changedFiles,
+          base64Files,
+        )
       } else {
         const contents = await readFileHelper(filePath)
-        if (!original[filePath] || original[filePath] !== contents) {
+        if (
+          !isUnchanged(
+            original[filePath],
+            contents,
+            base64Files?.has(filePath) ?? false,
+          )
+        ) {
           changedFiles[filePath] = contents
         }
       }
