@@ -29,7 +29,9 @@ export async function reconcileBiomeTailwindStylesheet(
   for (const file of stylesheets) {
     const emittedPath = join(targetDir, file)
     if (!environment.exists(emittedPath)) continue
-    const css = await environment.readFile(emittedPath)
+    const raw = await environment.readFile(emittedPath)
+    // The edge environment keeps encoded starter files as written
+    const css = raw.startsWith('base64::') ? atob(raw.slice(8)) : raw
     if (TAILWIND_IMPORT.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))) {
       replacement = `./${file.replace(/^\.?\//, '')}`
       break
