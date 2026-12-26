@@ -1,3 +1,4 @@
+import { reconcileBiomeTailwindStylesheet } from './biome-stylesheet.js'
 import { configureIntentPolicy, preserveIntentConfiguration } from './intent-policy.js'
 import { createPackageJSON } from './edge-package-json.js'
 import { writePnpmWorkspace } from './pnpm-workspace.js'
@@ -104,7 +105,10 @@ async function writeFiles(
   )
   const templateFileFromContent = createTemplateFile(environment, options)
 
-  async function writeFileBundle(bundle: FileBundleHandler) {
+  async function writeFileBundle(
+    bundle: FileBundleHandler,
+    stylesheets?: Array<string>,
+  ) {
     const files = await bundle.getFiles()
 
     for (const file of files) {
@@ -116,7 +120,8 @@ async function writeFiles(
           contents,
         )
       } else {
-        await templateFileFromContent(file, contents)
+        const target = await templateFileFromContent(file, contents)
+        if (target?.endsWith('.css')) stylesheets?.push(target)
       }
     }
 
@@ -160,7 +165,14 @@ async function writeFiles(
       type: 'file',
       message: 'Writing starter files...',
     })
-    await writeFileBundle(options.starter)
+    const stylesheets: Array<string> = []
+    await writeFileBundle(options.starter, stylesheets)
+    await reconcileBiomeTailwindStylesheet(
+      environment,
+      stylesheets,
+      joinPaths,
+      options.targetDir,
+    )
     environment.finishStep('write-starter-files', 'Starter files written')
   }
 

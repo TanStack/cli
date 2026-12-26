@@ -52,7 +52,7 @@ export default function Header() {
             Docs
           </a>
           <% if (demoRoutes.length > 0) { %><details className="relative w-full sm:w-auto">
-            <summary className="nav-link list-none cursor-pointer">Demos</summary>
+            <summary className="nav-link cursor-pointer list-none">Demos</summary>
             <div className="mt-2 min-w-56 rounded-xl border border-line bg-header-bg p-2 shadow-lg sm:absolute sm:right-0">
               <% for (const route of demoRoutes) { %><a
                 href="<%= route.url %>"

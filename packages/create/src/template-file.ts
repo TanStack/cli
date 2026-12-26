@@ -223,5 +223,7 @@ export function createTemplateFile(environment: Environment, options: Options) {
     } else {
       await environment.writeFile(resolve(options.targetDir, target), content)
     }
+
+    return target
   }
 }
