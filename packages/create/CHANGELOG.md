@@ -1,5 +1,15 @@
 # @tanstack/create
 
+## 0.73.1
+
+### Patch Changes
+
+- Keep the Ultracite Biome config pointing at a real Tailwind stylesheet when an add-on, rather than a starter, moves or removes `src/styles.css`, and when a starter ships its stylesheet as an encoded file. ([#624](https://github.com/TanStack/cli/pull/624))
+
+- Fix lint errors in fresh React apps that use the Ultracite Biome preset. Biome now reads the starter's Tailwind theme, so it sorts classes such as `text-sea-ink` correctly. ([#618](https://github.com/TanStack/cli/pull/618))
+
+  Custom starters that move or remove `src/styles.css` now get a Biome config that points at their Tailwind stylesheet, or no stylesheet entry when there isn't one.
+
 ## 0.73.0
 
 ### Minor Changes
