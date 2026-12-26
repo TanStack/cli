@@ -1,4 +1,5 @@
 import { basename, resolve } from 'node:path'
+import { reconcileBiomeTailwindStylesheet } from './biome-stylesheet.js'
 import { configureIntentPolicy, preserveIntentConfiguration } from './intent-policy.js'
 
 import { isBase64, isDemoFilePath } from './file-helpers.js'
@@ -165,6 +166,12 @@ async function writeFiles(
       message: 'Writing starter files...',
     })
     await writeFileBundle(options.starter)
+    await reconcileBiomeTailwindStylesheet(
+      environment,
+      options.starter,
+      resolve,
+      options.targetDir,
+    )
     environment.finishStep('write-starter-files', 'Starter files written')
   }
 

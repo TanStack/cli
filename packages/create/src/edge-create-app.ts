@@ -1,3 +1,4 @@
+import { reconcileBiomeTailwindStylesheet } from './biome-stylesheet.js'
 import { configureIntentPolicy, preserveIntentConfiguration } from './intent-policy.js'
 import { createPackageJSON } from './edge-package-json.js'
 import { writePnpmWorkspace } from './pnpm-workspace.js'
@@ -161,6 +162,12 @@ async function writeFiles(
       message: 'Writing starter files...',
     })
     await writeFileBundle(options.starter)
+    await reconcileBiomeTailwindStylesheet(
+      environment,
+      options.starter,
+      joinPaths,
+      options.targetDir,
+    )
     environment.finishStep('write-starter-files', 'Starter files written')
   }
 
