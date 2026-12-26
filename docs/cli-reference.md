@@ -155,7 +155,7 @@ tanstack add [add-on...] [options]
 
 | Option | Description |
 |--------|-------------|
-| `--forced` | Force add-on installation even if conflicts exist |
+| `--forced` | Skip the Git status and file conflict checks. Mutually exclusive add-ons are still rejected |
 
 ```bash
 # Examples

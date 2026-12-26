@@ -208,7 +208,7 @@ If you are actively editing templates, run `tanstack add-on dev` to auto-refresh
 
 ## Router-only compatibility
 
-Set `"supportsRouterOnly": true` in `info.json` only when the add-on works without TanStack Start. This makes it available during Router-only creation. Every dependency must also support Router-only apps. Toolchains remain available without this flag; deployment adapters and templates remain disabled.
+Set `"supportsRouterOnly": true` in `info.json` only when the add-on works without TanStack Start. This makes it available during Router-only creation. Every dependency must also support Router-only apps. Toolchains remain available without this flag; deployment adapters and templates remain disabled. If a demo route in `routes` needs TanStack Start, set `"requiresStart": true` on that route to leave it out of the Router-only Demos menu.
 
 ## Maintenance Checklist
 

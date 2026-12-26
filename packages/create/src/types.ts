@@ -87,6 +87,7 @@ export const AddOnBaseSchema = z.object({
         path: z.string().optional(),
         jsName: z.string().optional(),
         icon: z.string().optional(),
+        requiresStart: z.boolean().optional(),
       }),
     )
     .optional(),

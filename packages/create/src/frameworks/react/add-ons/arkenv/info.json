@@ -37,7 +37,8 @@
       "url": "/demo/arkenv",
       "name": "ArkEnv Demo",
       "path": "src/routes/demo/arkenv.tsx",
-      "jsName": "ArkEnvDemo"
+      "jsName": "ArkEnvDemo",
+      "requiresStart": true
     }
   ],
   "integrations": [

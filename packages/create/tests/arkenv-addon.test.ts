@@ -38,6 +38,7 @@ async function generateArkEnvApp(
   validator?: string,
   routerOnly = false,
   addOnIds = ['arkenv'],
+  memory = createMemoryEnvironment('/arkenv-app'),
 ) {
   const definition = createFrameworkDefinition()
   const framework = frameworkFromDefinition(definition)
@@ -49,7 +50,7 @@ async function generateArkEnvApp(
     routerOnly,
   )
   const targetDir = '/arkenv-app'
-  const { environment, output } = createMemoryEnvironment(targetDir)
+  const { environment, output } = memory
 
   await createApp(environment, {
     projectName: 'arkenv-app',
@@ -98,6 +99,7 @@ describe('ArkEnv add-on', () => {
       "from '@arkenv/vite-plugin'",
     )
     expect(output.files['src/env.ts']).toContain("from '@arkenv/core'")
+    expect(output.files['src/components/Header.tsx']).toContain('/demo/arkenv')
     expect(demo).toContain("host: 'localhost:5432'")
     expect(demo).toContain("protocol: 'postgresql:'")
     expect(demo).not.toContain('new URL')
@@ -122,9 +124,14 @@ describe('ArkEnv add-on', () => {
   )
 
   it('rejects ArkEnv and T3Env before either can write src/env.ts', async () => {
+    const memory = createMemoryEnvironment('/arkenv-app')
+
     await expect(
-      generateArkEnvApp(undefined, false, ['arkenv', 't3env']),
+      generateArkEnvApp(undefined, false, ['arkenv', 't3env'], memory),
     ).rejects.toThrow('Add-ons in the "env" group are mutually exclusive.')
+    // `output` is only filled when a run finishes, so check the files themselves.
+    expect(memory.environment.exists('/arkenv-app/src/env.ts')).toBe(false)
+    expect(memory.environment.exists('/arkenv-app/package.json')).toBe(false)
   })
 
   it('supports Router-only apps and omits the Start demo', async () => {
@@ -136,6 +143,9 @@ describe('ArkEnv add-on', () => {
       "from '@arkenv/vite-plugin'",
     )
     expect(output.files['src/routes/demo/arkenv.tsx']).toBeUndefined()
+    expect(output.files['src/components/Header.tsx']).not.toContain(
+      '/demo/arkenv',
+    )
   })
 
   it('rejects out-of-range ports in the Valibot schema', async () => {
