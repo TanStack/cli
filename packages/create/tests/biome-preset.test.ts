@@ -48,7 +48,15 @@ describe.each([['react', react], ['solid', solid]] as const)('Biome presets for 
   })
 
   it.each([
-    ['moves', { 'src/theme.css': '@import "tailwindcss";\n' }, './src/theme.css'],
+    [
+      'moves and renders',
+      {
+        'src/ignored.css.ejs': '<% ignoreFile() %>@import "tailwindcss";',
+        'src/subpath.css': '@import "tailwindcss/theme";',
+        'src/__tailwind__theme.css.ejs': '@import url("<%= "tailwindcss" %>");',
+      },
+      './src/theme.css',
+    ],
     ['removes', {}, undefined],
   ] as const)('points Ultracite at a stylesheet the starter %s', async (_, starterFiles, expected) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ version: '1.0.0' }))))
@@ -84,15 +92,26 @@ describe.each([['react', react], ['solid', solid]] as const)('Biome presets for 
 })
 
 describe('reconcileBiomeTailwindStylesheet with edge paths', () => {
-  it('retargets the stylesheet using the edge path joiner', async () => {
+  it('updates only tailwind.stylesheet when another setting contains the same path', async () => {
     const { environment } = createMemoryEnvironment()
-    await environment.writeFile('/app/biome.json', '{\n\t"tailwind": { "stylesheet": "./src/styles.css" },\n\t"vcs": {}\n}')
-    await environment.writeFile('/app/src/app.css', "@import 'tailwindcss';")
-    await reconcileBiomeTailwindStylesheet(environment, {
-      getFiles: async () => ['src/app.css'],
-      getFileContents: async () => "@import 'tailwindcss';",
-      getDeletedFiles: async () => [],
-    } as unknown as AddOn, joinPaths, '/app')
-    expect(JSON.parse(await environment.readFile('/app/biome.json')).tailwind).toEqual({ stylesheet: './src/app.css' })
+    const path = '/app/biome.json'
+    await environment.writeFile(path, JSON.stringify({
+      files: { includes: ['./src/styles.css'] },
+      tailwind: { stylesheet: './src/styles.css' },
+    }))
+    await environment.writeFile('/app/src/app.css', "@import url('tailwindcss');")
+    await reconcileBiomeTailwindStylesheet(environment, ['src/missing.css', 'src/app.css'], joinPaths, '/app')
+    expect(JSON.parse(await environment.readFile(path))).toEqual({
+      files: { includes: ['./src/styles.css'] },
+      tailwind: { stylesheet: './src/app.css' },
+    })
+  })
+
+  it('removes the last property without leaving a trailing comma', async () => {
+    const { environment } = createMemoryEnvironment()
+    const path = '/app/biome.json'
+    await environment.writeFile(path, '{\n  "vcs": {},\n  "tailwind": { "stylesheet": "./src/styles.css" }\n}\n')
+    await reconcileBiomeTailwindStylesheet(environment, [], joinPaths, '/app')
+    expect(JSON.parse(await environment.readFile(path))).toEqual({ vcs: {} })
   })
 })

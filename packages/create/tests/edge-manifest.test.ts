@@ -198,15 +198,17 @@ describe('@tanstack/create/edge manifest', () => {
 
       expect(packageJSON.scripts.dev).toBe('vite dev --port 3000')
       expect(packageJSON.scripts.deploy).toBe(
-        'pnpm run build && wrangler deploy',
+        'pnpm run build && cf deploy --prebuilt',
       )
       expect(packageJSON.dependencies).toHaveProperty('@tanstack/react-start')
       expect(packageJSON.dependencies).toHaveProperty('@tanstack/react-query')
       expect(packageJSON.dependencies).toHaveProperty(
         '@clerk/tanstack-react-start',
       )
-      expect(packageJSON.devDependencies).toHaveProperty('wrangler')
-      expect(output.files['wrangler.jsonc']).toContain('tanstack-start-app')
+      expect(packageJSON.devDependencies).toHaveProperty('cf')
+      expect(packageJSON.devDependencies).not.toHaveProperty('wrangler')
+      expect(output.files['cloudflare.config.ts']).toContain('tanstack-start-app')
+      expect(output.files['wrangler.jsonc']).toBeUndefined()
       expect(output.files['.env.example']).toContain(
         'VITE_CLERK_PUBLISHABLE_KEY=',
       )

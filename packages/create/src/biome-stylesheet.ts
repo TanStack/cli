@@ -1,13 +1,13 @@
-import type { Environment, FileBundleHandler } from './types.js'
+import { applyEdits, findNodeAtLocation, modify, parseTree } from 'jsonc-parser'
+import type { ParseError } from 'jsonc-parser'
+import type { Environment } from './types.js'
 
-const TAILWIND_IMPORT = /@import\s+["']tailwindcss["']/
+const TAILWIND_IMPORT =
+  /@import\s+(?:(["'])tailwindcss\1|url\(\s*(["']?)tailwindcss\2\s*\))(?=\s|;|$)/
 
-// Starters are written after toolchains and may move or delete the stylesheet
-// the generated Biome config points at. Retarget it to the starter's Tailwind
-// stylesheet, or drop it, so Biome doesn't stop on a missing file.
 export async function reconcileBiomeTailwindStylesheet(
   environment: Environment,
-  starter: FileBundleHandler,
+  stylesheets: ReadonlyArray<string>,
   join: (...parts: Array<string>) => string,
   targetDir: string,
 ) {
@@ -15,27 +15,34 @@ export async function reconcileBiomeTailwindStylesheet(
   if (!environment.exists(configPath)) return
 
   const contents = await environment.readFile(configPath)
-  const stylesheet: unknown = JSON.parse(contents).tailwind?.stylesheet
+  const errors: Array<ParseError> = []
+  const config = parseTree(contents, errors, { allowTrailingComma: true })
+  if (!config || errors.length) return
+
+  const path = ['tailwind', 'stylesheet']
+  const stylesheet = findNodeAtLocation(config, path)?.value
   if (typeof stylesheet !== 'string') return
   if (environment.exists(join(targetDir, stylesheet))) return
 
+  // The starter may move, render or delete stylesheets after Biome is written.
   let replacement: string | undefined
-  for (const file of await starter.getFiles()) {
-    if (!file.endsWith('.css')) continue
-    if (TAILWIND_IMPORT.test(await starter.getFileContents(file))) {
+  for (const file of stylesheets) {
+    const emittedPath = join(targetDir, file)
+    if (!environment.exists(emittedPath)) continue
+    const css = await environment.readFile(emittedPath)
+    if (TAILWIND_IMPORT.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))) {
       replacement = `./${file.replace(/^\.?\//, '')}`
       break
     }
   }
 
-  const quoted = JSON.stringify(stylesheet)
-  const updated = replacement
-    ? contents.replace(quoted, JSON.stringify(replacement))
-    : contents.replace(
-        new RegExp(
-          `\\s*"tailwind":\\s*\\{\\s*"stylesheet":\\s*${quoted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\},?`,
-        ),
-        '',
-      )
-  await environment.writeFile(configPath, updated)
+  const tailwind = findNodeAtLocation(config, ['tailwind'])
+  const editPath =
+    replacement === undefined && tailwind?.children?.length === 1
+      ? ['tailwind']
+      : path
+  await environment.writeFile(
+    configPath,
+    applyEdits(contents, modify(contents, editPath, replacement, {})),
+  )
 }

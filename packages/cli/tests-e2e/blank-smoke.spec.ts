@@ -36,9 +36,9 @@ const expectedDevDependencies = [
   '@types/react',
   '@types/react-dom',
   '@vitejs/plugin-react',
+  'cf',
   'typescript',
   'vite',
-  'wrangler',
 ]
 
 async function listFiles(
@@ -171,7 +171,7 @@ test('@blocking creates a production-valid blank React app', async ({
     afterCreate: async (appDir) => {
       await access(join(appDir, 'package-lock.json'))
       await access(join(appDir, 'node_modules'))
-      await access(join(appDir, 'wrangler.jsonc'))
+      await access(join(appDir, 'cloudflare.config.ts'))
 
       await expect(
         readFile(join(appDir, 'README.md'), 'utf8'),
@@ -210,7 +210,7 @@ test('@blocking creates a production-valid blank React app', async ({
         'generate-routes': 'vite build',
         build: 'vite build',
         preview: 'vite preview',
-        deploy: 'npm run build && wrangler deploy',
+        deploy: 'npm run build && cf deploy --prebuilt',
       })
 
       for (const excludedPath of [
