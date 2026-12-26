@@ -129,9 +129,8 @@ describe('ArkEnv add-on', () => {
     await expect(
       generateArkEnvApp(undefined, false, ['arkenv', 't3env'], memory),
     ).rejects.toThrow('Add-ons in the "env" group are mutually exclusive.')
-    // `output` is only filled when a run finishes, so check the files themselves.
-    expect(memory.environment.exists('/arkenv-app/src/env.ts')).toBe(false)
-    expect(memory.environment.exists('/arkenv-app/package.json')).toBe(false)
+    // `output` is only filled when a run finishes, so check the target directory.
+    expect(memory.environment.exists('/arkenv-app')).toBe(false)
   })
 
   it('supports Router-only apps and omits the Start demo', async () => {
