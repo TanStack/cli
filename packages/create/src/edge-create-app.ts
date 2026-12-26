@@ -105,10 +105,10 @@ async function writeFiles(
   )
   const templateFileFromContent = createTemplateFile(environment, options)
 
-  async function writeFileBundle(
-    bundle: FileBundleHandler,
-    stylesheets?: Array<string>,
-  ) {
+  // Stylesheets written so far, so Biome can follow a moved Tailwind entry
+  const stylesheets: Array<string> = []
+
+  async function writeFileBundle(bundle: FileBundleHandler) {
     const files = await bundle.getFiles()
 
     for (const file of files) {
@@ -119,9 +119,10 @@ async function writeFiles(
           joinPaths(options.targetDir, file),
           contents,
         )
+        if (file.endsWith('.css')) stylesheets.push(file)
       } else {
         const target = await templateFileFromContent(file, contents)
-        if (target?.endsWith('.css')) stylesheets?.push(target)
+        if (target?.endsWith('.css')) stylesheets.push(target)
       }
     }
 
@@ -165,16 +166,17 @@ async function writeFiles(
       type: 'file',
       message: 'Writing starter files...',
     })
-    const stylesheets: Array<string> = []
-    await writeFileBundle(options.starter, stylesheets)
-    await reconcileBiomeTailwindStylesheet(
-      environment,
-      stylesheets,
-      joinPaths,
-      options.targetDir,
-    )
+    await writeFileBundle(options.starter)
     environment.finishStep('write-starter-files', 'Starter files written')
   }
+
+  // Add-ons and starters can move or delete the stylesheet after Biome is written
+  await reconcileBiomeTailwindStylesheet(
+    environment,
+    stylesheets,
+    joinPaths,
+    options.targetDir,
+  )
 
   environment.startStep({
     id: 'write-package-json',

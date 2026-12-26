@@ -89,6 +89,43 @@ describe.each([['react', react], ['solid', solid]] as const)('Biome presets for 
       expect(config.extends).toEqual(['ultracite/biome/core', `ultracite/biome/${id}`])
     }
   })
+
+  it.each([
+    ['an add-on without a starter', 'addon'],
+    ['an encoded starter file', 'base64'],
+  ] as const)('points Ultracite at a stylesheet written by %s', async (_, source) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ version: '1.0.0' }))))
+    const { addOns, base, ...definition } = define()
+    const framework = {
+      ...definition,
+      getFiles: async () => Object.keys(base),
+      getFileContents: async (path: string) => base[path],
+      getDeletedFiles: async () => [],
+      getAddOns: () => addOns,
+    } as Framework
+    const css = '@import "tailwindcss";\n'
+    const files: Record<string, string> = source === 'base64'
+      ? { 'src/theme.css': `base64::${Buffer.from(css).toString('base64')}` }
+      : { 'src/theme.css': css }
+    const bundle = {
+      getFiles: async () => Object.keys(files),
+      getFileContents: async (path: string) => files[path],
+      getDeletedFiles: async () => ['src/styles.css'],
+    }
+    const selected = await finalizeAddOns(framework, 'file-router', ['biome'])
+    const addOn = { ...selected[0], ...bundle, id: 'theme', name: 'Theme', type: 'add-on', phase: 'add-on' } as AddOn
+    const { environment, output } = createMemoryEnvironment()
+    await createApp(environment, {
+      projectName: 'preset-app', targetDir: '/preset-app', framework, mode: 'file-router',
+      bundler: 'vite', typescript: true, tailwind: true, packageManager: 'npm',
+      git: false, install: false, intent: false,
+      chosenAddOns: source === 'addon' ? [...selected, addOn] : selected,
+      ...(source === 'base64' ? { starter: bundle as unknown as AddOn } : {}),
+      addOnOptions: { ...populateAddOnOptionsDefaults(selected), biome: { preset: 'ultracite' } },
+    } as Options)
+    expect(output.files['/preset-app/src/styles.css']).toBeUndefined()
+    expect(JSON.parse(output.files['/preset-app/biome.json']).tailwind?.stylesheet).toBe('./src/theme.css')
+  })
 })
 
 describe('reconcileBiomeTailwindStylesheet with edge paths', () => {
@@ -113,5 +150,14 @@ describe('reconcileBiomeTailwindStylesheet with edge paths', () => {
     await environment.writeFile(path, '{\n  "vcs": {},\n  "tailwind": { "stylesheet": "./src/styles.css" }\n}\n')
     await reconcileBiomeTailwindStylesheet(environment, [], joinPaths, '/app')
     expect(JSON.parse(await environment.readFile(path))).toEqual({ vcs: {} })
+  })
+
+  it('reads a stylesheet the edge environment kept encoded', async () => {
+    const { environment } = createMemoryEnvironment()
+    const path = '/app/biome.json'
+    await environment.writeFile(path, JSON.stringify({ tailwind: { stylesheet: './src/styles.css' } }))
+    await environment.writeFile('/app/src/theme.css', `base64::${btoa('@import "tailwindcss";')}`)
+    await reconcileBiomeTailwindStylesheet(environment, ['src/theme.css'], joinPaths, '/app')
+    expect(JSON.parse(await environment.readFile(path))).toEqual({ tailwind: { stylesheet: './src/theme.css' } })
   })
 })
