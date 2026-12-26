@@ -517,7 +517,9 @@ describe('partner add-on scaffolds', () => {
     expect(manifest.scripts.build).toBe('vite build')
     expect(manifest.scripts.dev).not.toContain('NODE_OPTIONS')
     expect(manifest.scripts.start).toBe('vite preview')
-    expect(JSON.parse(output.files['wrangler.jsonc']).main).toBe('./src/worker.ts')
+    expect(output.files['cloudflare.config.ts']).toContain(
+      "entrypoint: './src/worker.ts'",
+    )
     expect(output.files['src/worker.ts']).toContain('withSentry(')
     expect(output.files['src/worker.ts']).toContain('wrapFetchWithSentry(')
     expect(output.files['src/worker.ts']).toContain('env.VITE_SENTRY_DSN ??')

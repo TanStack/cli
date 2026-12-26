@@ -20,7 +20,6 @@
       "@tanstack/ai-client": "^1.5.0",
       "@tanstack/ai-react": "^1.4.0",
       "@tanstack/react-ai-devtools": "^1.0.1",
-      "@tanstack/react-router": "^1.145.11",
       "@tanstack/react-router-devtools": "^1.145.11",
       "@tanstack/react-store": "^0.11.4",
       "@tanstack/router-plugin": "^1.145.11",
