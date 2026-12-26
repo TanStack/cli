@@ -6,7 +6,7 @@ import { Link } from '@tanstack/react-router'
 <%
 const demoRoutes = [];
 for (const addOn of addOns) {
-  for (const route of (addOn?.routes || []).filter((r) => r.url && r.name)) {
+  for (const route of (addOn?.routes || []).filter((r) => r.url && r.name && !(routerOnly && r.requiresStart))) {
     demoRoutes.push({ url: route.url, name: route.name });
     for (const child of route.children || []) {
       if (child?.url && child?.name) {

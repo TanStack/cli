@@ -61,7 +61,7 @@ export const AddOnBaseSchema = z.object({
     ])
     .optional(),
   exclusive: z
-    .array(z.enum(['orm', 'auth', 'deploy', 'database', 'linter']))
+    .array(z.enum(['orm', 'auth', 'deploy', 'database', 'linter', 'env']))
     .optional(),
   color: z.string().optional(),
   priority: z.number().optional(),
@@ -87,6 +87,7 @@ export const AddOnBaseSchema = z.object({
         path: z.string().optional(),
         jsName: z.string().optional(),
         icon: z.string().optional(),
+        requiresStart: z.boolean().optional(),
       }),
     )
     .optional(),
