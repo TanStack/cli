@@ -50,7 +50,10 @@
       "tailwindDirectives": true
     }
   },
-  "javascript": {
+  <% if (!formatsTypeScript) { %>"json": {
+    "formatter": { "indentStyle": "space", "indentWidth": 2 }
+  },
+  <% } %>"javascript": {
     "formatter": {
       <% if (formatsTypeScript) { %>"quoteStyle": "single",
       "semicolons": "asNeeded"<% } else { %>"quoteStyle": "double"<% } %>
