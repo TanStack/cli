@@ -15,7 +15,8 @@
         }
       }
     }
-  ],<% } %>
+  ],<% if (tailwind) { %>
+  "tailwind": { "stylesheet": "./src/styles.css" },<% } %><% } %>
   "vcs": {
     "enabled": false,
     "clientKind": "git",

@@ -78,7 +78,7 @@ export const getShop = createServerFn({ method: 'GET' }).handler(
 )
 
 export const getProducts = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     v.object({
       first: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 24),
       after: v.optional(v.nullable(v.string())),
@@ -118,7 +118,7 @@ export const getCollections = createServerFn({ method: 'GET' }).handler(
 )
 
 export const getProduct = createServerFn({ method: 'POST' })
-  .inputValidator(v.object({ handle: v.string() }))
+  .validator(v.object({ handle: v.string() }))
   .handler(async ({ data }): Promise<ProductDetail | null> => {
     setBrowseCacheHeaders()
     const result = await shopifyServerFetch<
@@ -132,7 +132,7 @@ export const getProduct = createServerFn({ method: 'POST' })
   })
 
 export const getCollection = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     v.object({
       handle: v.string(),
       first: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 24),
@@ -166,7 +166,7 @@ export const getCollection = createServerFn({ method: 'POST' })
   })
 
 export const getPage = createServerFn({ method: 'POST' })
-  .inputValidator(v.object({ handle: v.string() }))
+  .validator(v.object({ handle: v.string() }))
   .handler(async ({ data }): Promise<PageDetail | null> => {
     setBrowseCacheHeaders()
     const result = await shopifyServerFetch<
@@ -190,7 +190,7 @@ export const getShopPolicies = createServerFn({ method: 'GET' }).handler(
 )
 
 export const getShopPolicy = createServerFn({ method: 'POST' })
-  .inputValidator(v.object({ handle: v.string() }))
+  .validator(v.object({ handle: v.string() }))
   .handler(
     async ({ data }): Promise<{ title: string; body: string; handle: string } | null> => {
       setBrowseCacheHeaders()
@@ -208,7 +208,7 @@ export const getShopPolicy = createServerFn({ method: 'POST' })
   )
 
 export const searchProducts = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     v.object({
       query: v.pipe(v.string(), v.minLength(1)),
       first: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 24),

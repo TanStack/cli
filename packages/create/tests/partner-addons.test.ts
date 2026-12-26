@@ -172,7 +172,7 @@ describe('partner add-on scaffolds', () => {
 
       expect(packageJSON.dependencies).toHaveProperty(
         'nitro',
-        '3.0.260610-beta',
+        '3.0.261211-rc',
       )
       expect(packageJSON.dependencies).not.toHaveProperty('nitro-nightly')
       expect(Object.values(packageJSON.dependencies)).not.toContain(
@@ -259,7 +259,7 @@ describe('partner add-on scaffolds', () => {
 
       expect(packageJSON.dependencies).toHaveProperty(
         'nitro',
-        '3.0.260610-beta',
+        '3.0.261211-rc',
       )
       expect(packageJSON.scripts.start).toBe('node .output/server/index.mjs')
       expect(renderYaml).toContain('name: tanstack-start-app')
@@ -327,7 +327,7 @@ describe('partner add-on scaffolds', () => {
       ])
       expect(packageJSON.dependencies).toHaveProperty(
         'nitro',
-        '3.0.260610-beta',
+        '3.0.261211-rc',
       )
       expect(vercelJSON).toEqual({
         $schema: 'https://openapi.vercel.sh/vercel.json',
@@ -488,6 +488,24 @@ describe('partner add-on scaffolds', () => {
     },
   )
 
+  it('generates Shopify server functions with the current Start validator API', async () => {
+    const output = await generateApp(createReactFrameworkDefinition(), ['shopify'], {
+      shopify: { customerAccount: 'enabled' },
+    })
+    const serverFunctionFiles = [
+      'src/server/shopify/cart.functions.ts',
+      'src/server/shopify/catalog.functions.ts',
+      'src/server/shopify/customer.functions.ts',
+    ]
+
+    for (const file of serverFunctionFiles) {
+      const source = output.files[file]
+      expect(source, file).toBeDefined()
+      expect(source, file).toContain('.validator(')
+      expect(source, file).not.toContain('.inputValidator(')
+    }
+  })
+
   it('uses Workers instrumentation instead of Node preload for Sentry on Cloudflare', async () => {
     const output = await generateApp(createReactFrameworkDefinition(), [
       'sentry',
@@ -499,7 +517,9 @@ describe('partner add-on scaffolds', () => {
     expect(manifest.scripts.build).toBe('vite build')
     expect(manifest.scripts.dev).not.toContain('NODE_OPTIONS')
     expect(manifest.scripts.start).toBe('vite preview')
-    expect(JSON.parse(output.files['wrangler.jsonc']).main).toBe('./src/worker.ts')
+    expect(output.files['cloudflare.config.ts']).toContain(
+      "entrypoint: './src/worker.ts'",
+    )
     expect(output.files['src/worker.ts']).toContain('withSentry(')
     expect(output.files['src/worker.ts']).toContain('wrapFetchWithSentry(')
     expect(output.files['src/worker.ts']).toContain('env.VITE_SENTRY_DSN ??')

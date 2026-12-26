@@ -61,7 +61,7 @@ export const getCart = createServerFn({ method: 'GET' }).handler(
 )
 
 export const addToCart = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     v.object({
       variantId: v.string(),
       quantity: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 1),
@@ -120,7 +120,7 @@ export const addToCart = createServerFn({ method: 'POST' })
   })
 
 export const updateCartLine = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     v.object({
       lineId: v.string(),
       quantity: v.pipe(v.number(), v.integer(), v.minValue(0)),
@@ -145,7 +145,7 @@ export const updateCartLine = createServerFn({ method: 'POST' })
   })
 
 export const removeCartLine = createServerFn({ method: 'POST' })
-  .inputValidator(v.object({ lineId: v.string() }))
+  .validator(v.object({ lineId: v.string() }))
   .handler(async ({ data }): Promise<CartDetail> => {
     setCartResponseHeaders()
     const cartId = getCartId()
@@ -162,7 +162,7 @@ export const removeCartLine = createServerFn({ method: 'POST' })
   })
 
 export const applyDiscountCode = createServerFn({ method: 'POST' })
-  .inputValidator(v.object({ code: v.pipe(v.string(), v.minLength(1)) }))
+  .validator(v.object({ code: v.pipe(v.string(), v.minLength(1)) }))
   .handler(async ({ data }): Promise<CartDetail> => {
     setCartResponseHeaders()
     const cartId = getCartId()

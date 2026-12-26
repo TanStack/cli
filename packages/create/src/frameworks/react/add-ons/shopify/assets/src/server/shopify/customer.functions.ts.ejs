@@ -48,7 +48,7 @@ function setPrivateHeaders() {
 }
 
 export const startLogin = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     v.object({
       redirectAfter: v.optional(v.string(), '/shop/account'),
     }),
@@ -68,7 +68,7 @@ export const startLogin = createServerFn({ method: 'POST' })
   })
 
 export const completeLogin = createServerFn({ method: 'POST' })
-  .inputValidator(v.object({ code: v.string(), state: v.string() }))
+  .validator(v.object({ code: v.string(), state: v.string() }))
   .handler(async ({ data }): Promise<{ redirectAfter: string }> => {
     setPrivateHeaders()
     const flightCookie = getFlightCookie()
@@ -111,7 +111,7 @@ export const getCustomer = createServerFn({ method: 'GET' }).handler(
 )
 
 export const getOrders = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     v.object({
       first: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 20),
       after: v.optional(v.nullable(v.string())),
@@ -136,7 +136,7 @@ export const getOrders = createServerFn({ method: 'POST' })
   )
 
 export const getOrder = createServerFn({ method: 'POST' })
-  .inputValidator(v.object({ id: v.string() }))
+  .validator(v.object({ id: v.string() }))
   .handler(async ({ data }): Promise<OrderDetail | null> => {
     setPrivateHeaders()
     const session = await requireCustomerSession()

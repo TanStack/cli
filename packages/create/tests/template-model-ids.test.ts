@@ -24,6 +24,9 @@ const RETIRED_CLAUDE_MODEL = /claude-3(?:-5|-7)?-(?:opus|sonnet|haiku)/
 // Google shut down gemini-2.0-flash (and its -exp variants) on 2026-06-01.
 const RETIRED_GEMINI_MODEL = /gemini-2\.0-flash/
 
+// OpenAI shut down the exact gpt-image-1 model on 2026-10-23.
+const RETIRED_OPENAI_IMAGE_MODEL = /gpt-image-1(?![\w.-])/
+
 function listFiles(dir: string): Array<string> {
   return readdirSync(dir).flatMap((entry) => {
     if (entry === 'node_modules') return []
@@ -51,6 +54,12 @@ describe('framework templates', () => {
     expect(findRetiredModelFiles(frameworksDir, RETIRED_GEMINI_MODEL)).toEqual(
       [],
     )
+  })
+
+  it('do not reference retired OpenAI image model IDs', () => {
+    expect(
+      findRetiredModelFiles(frameworksDir, RETIRED_OPENAI_IMAGE_MODEL),
+    ).toEqual([])
   })
 
   it('ignores installed dependencies while checking authored templates', () => {

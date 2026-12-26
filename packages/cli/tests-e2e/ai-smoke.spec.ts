@@ -1,7 +1,11 @@
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { expect, test } from '@playwright/test'
 import { createAppFixture, optimizePageForFastE2E } from './helpers'
 
-test('@blocking builds the AI scaffold and streams a mocked chat without provider calls', async ({
+const execFileAsync = promisify(execFile)
+
+test('@blocking builds and lints the AI scaffold and streams a mocked chat without provider calls', async ({
   page,
 }) => {
   const fixture = await createAppFixture({
@@ -9,9 +13,11 @@ test('@blocking builds the AI scaffold and streams a mocked chat without provide
     framework: 'react',
     packageManager: 'npm',
     addOns: ['ai'],
+    toolchain: 'eslint',
     runQualityGatesChecks: true,
   })
   try {
+    await execFileAsync('npm', ['run', 'lint'], { cwd: fixture.appDir })
     const invalid = await page.request.post(`${fixture.url}/demo/api/ai/chat`, {
       data: { messages: [] },
     })

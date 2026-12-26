@@ -65,7 +65,9 @@ test('@blocking matches the document language to the Router-only Paraglide local
     await expect(page.getByText('Willkommen in deiner i18n-App.')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'de')
 
-    await page.getByRole('button', { name: 'EN', exact: true }).click()
+    // The examples header also renders a locale switcher, so use the one on the demo page.
+    await expect(page.getByRole('banner').getByRole('button', { name: 'EN', exact: true })).toBeVisible()
+    await page.getByRole('main').getByRole('button', { name: 'EN', exact: true }).click()
     await expect(page.getByText('Welcome to your i18n app.')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   } finally {
