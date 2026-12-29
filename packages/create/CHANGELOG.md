@@ -1,5 +1,13 @@
 # @tanstack/create
 
+## 0.73.2
+
+### Patch Changes
+
+- Populate default add-on options when adding optionized add-ons to an existing app with `addToApp` (`tanstack add`), while preserving any existing `addOnOptions` in `.cta.json`. ([#626](https://github.com/TanStack/cli/pull/626))
+
+- Wrap Solid Start routers with `QueryClientProvider` when the `tanstack-query` add-on is enabled, and remove the unused `provider` integration entry from the Solid `tanstack-query` add-on metadata. ([#627](https://github.com/TanStack/cli/pull/627))
+
 ## 0.73.1
 
 ### Patch Changes
