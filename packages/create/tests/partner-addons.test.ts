@@ -683,4 +683,35 @@ describe('partner add-on scaffolds', () => {
       'return routerWithApolloClient(router, apolloClient)',
     )
   })
+
+  it.each([
+    [['neon', 'prisma']],
+    [['prisma', 'neon']],
+    [['neon', 'prisma', 'better-auth']],
+  ])(
+    'keeps Neon and Prisma client modules separate independent of selection order: %j',
+    async (addOnIds) => {
+      const output = await generateApp(
+        createReactFrameworkDefinition(),
+        addOnIds,
+        { prisma: { database: 'postgres' } },
+      )
+
+      expect(output.files['src/lib/neon.ts']).toContain(
+        'export async function getClient()',
+      )
+      expect(output.files['src/db.ts']).toContain('export const prisma =')
+      expect(output.files['src/routes/demo/neon.tsx']).toContain(
+        "import { getClient } from '#/lib/neon'",
+      )
+      expect(output.files['src/routes/demo/prisma.tsx']).toContain(
+        "import { prisma } from '#/db'",
+      )
+      if (addOnIds.includes('better-auth')) {
+        expect(output.files['src/lib/auth.ts']).toContain(
+          "import { prisma } from '../db'",
+        )
+      }
+    },
+  )
 })

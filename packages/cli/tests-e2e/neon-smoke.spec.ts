@@ -13,7 +13,7 @@ for (const rejects of [true, false]) {
       runQualityGatesChecks: true,
       afterCreate: async (dir) => {
         fs.writeFileSync(
-          path.join(dir, 'src/db.ts'),
+          path.join(dir, 'src/lib/neon.ts'),
           `
 export async function getClient() {
   return { query: async (..._args: unknown[]) => {
