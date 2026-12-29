@@ -141,6 +141,7 @@ export const StarterCompiledSchema = StarterSchema.extend({
 
 export const IntegrationSchema = z.object({
   type: z.string().optional(),
+  runtime: z.string().optional(),
   path: z.string().optional(),
   jsName: z.string().optional(),
   import: z.string().optional(),

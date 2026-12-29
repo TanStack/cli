@@ -1,4 +1,5 @@
 {
+  "engines": { "node": ">=22.22.0" },
   "scripts": {
     "start": "<%= addOnEnabled.sentry ? 'node --import ./.output/server/instrument.server.mjs .output/server/index.mjs' : 'node .output/server/index.mjs' %>"
   },

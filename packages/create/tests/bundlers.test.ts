@@ -4,6 +4,7 @@ import { render } from 'ejs'
 import { finalizeAddOns, getAllAddOns } from '../src/add-ons.js'
 import { getBundlers, resolveBundler } from '../src/build-tools.js'
 import { createApp } from '../src/create-app.js'
+import * as edge from '../src/edge.js'
 import { createMemoryEnvironment } from '../src/environment.js'
 import { createFrameworkDefinition as createReactFrameworkDefinition } from '../src/frameworks/react/index.js'
 import { createFrameworkDefinition as createSolidFrameworkDefinition } from '../src/frameworks/solid/index.js'
@@ -103,13 +104,21 @@ describe('bundler project generation', () => {
     ['react', createReactFrameworkDefinition, 'shadcn'],
     ['solid', createSolidFrameworkDefinition, 'solid-ui'],
   ])(
-    '%s filters the Rsbuild catalog to toolchains',
+    '%s filters the Rsbuild catalog to toolchains and compatible deployments',
     async (_, createDefinition, incompatibleAddOn) => {
       const framework = frameworkFromDefinition(createDefinition())
       const addOns = getAllAddOns(framework, 'file-router', 'rsbuild')
 
       expect(addOns.length).toBeGreaterThan(0)
-      expect(addOns.every((addOn) => addOn.type === 'toolchain')).toBe(true)
+      expect(
+        addOns.every((addOn) =>
+          ['toolchain', 'deployment'].includes(addOn.type),
+        ),
+      ).toBe(true)
+      expect(
+        addOns.filter((addOn) => addOn.type === 'deployment'),
+      ).toHaveLength(5)
+      expect(addOns.map((addOn) => addOn.id)).not.toContain('cloudflare')
       await expect(
         finalizeAddOns(framework, 'file-router', ['eslint'], 'rsbuild'),
       ).resolves.toEqual(
@@ -122,7 +131,7 @@ describe('bundler project generation', () => {
           [incompatibleAddOn],
           'rsbuild',
         ),
-      ).rejects.toThrow('Rsbuild currently supports toolchain add-ons only')
+      ).rejects.toThrow('Rsbuild supports toolchains and deployment adapters')
     },
   )
 
@@ -143,6 +152,59 @@ describe('bundler project generation', () => {
         'Rsbuild does not currently support templates',
       )
       expect(output.files).toEqual({})
+    },
+  )
+
+  it.each([
+    [
+      'Node',
+      createApp,
+      () => frameworkFromDefinition(createReactFrameworkDefinition()),
+    ],
+    ['edge', edge.createApp, () => edge.getFrameworkById('solid')!],
+  ] as const)(
+    '%s keeps a custom Rsbuild adapter independent of Nitro',
+    async (_, generate, getFramework) => {
+      vi.stubGlobal('fetch', async () => Response.json({ version: '1.0.0' }))
+      const options = createOptions(getFramework(), 'rsbuild', false, true)
+      options.chosenAddOns = [
+        {
+          id: 'custom-host',
+          name: 'Custom Host',
+          description: 'Deploy with srvx',
+          type: 'deployment',
+          phase: 'add-on',
+          modes: ['file-router'],
+          integrations: [
+            {
+              type: 'rsbuild-plugin',
+              import: "import { deploy } from 'custom-host'",
+              code: 'deploy()',
+            },
+          ],
+          packageAdditions: {
+            dependencies: { srvx: '^0.13.0' },
+            scripts: { start: 'srvx ./serve.mjs' },
+          },
+          files: {},
+          deletedFiles: [],
+          getFiles: async () => [],
+          getDeletedFiles: async () => [],
+          getFileContents: async () => '',
+        },
+      ]
+      const { environment, output } = createMemoryEnvironment()
+      await generate(environment, options)
+
+      const pkg = JSON.parse(output.files['/bundler-app/package.json'])
+      expect(pkg.dependencies.srvx).toBe('^0.13.0')
+      expect(pkg.scripts.start).toBe('srvx ./serve.mjs')
+      expect(pkg.dependencies).not.toHaveProperty('db0')
+      expect(pkg.dependencies).not.toHaveProperty('unstorage')
+      expect(pkg.engines?.node).toBeUndefined()
+      const config = output.files['/bundler-app/rsbuild.config.ts']
+      expect(config).toContain('deploy()')
+      expect(config).toContain('tanstackStart()')
     },
   )
 

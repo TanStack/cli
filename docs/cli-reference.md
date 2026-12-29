@@ -43,10 +43,12 @@ tanstack create my-app --blank --deployment cloudflare -y
 tanstack create my-app --add-ons clerk,drizzle,tanstack-query
 tanstack create my-app --router-only --toolchain eslint --no-examples
 tanstack create my-app --build-tool rsbuild -y
+tanstack create my-app --build-tool rsbuild --deployment nitro -y
 tanstack create my-app --framework Solid --build-tool rsbuild --router-only --blank --toolchain biome -y
 tanstack create my-app --template https://example.com/template.json
 tanstack create my-app --template ecommerce
 tanstack create --list-add-ons --framework React --json
+tanstack create --build-tool rsbuild --router-only --list-add-ons --json
 tanstack create --addon-details drizzle --framework React --json
 ```
 
@@ -57,6 +59,14 @@ skill mappings for coding agents.
 Explicit add-ons and deployment adapters can add their own required files and
 dependencies. Add `-y` to use defaults for every remaining option; when the
 target is non-empty, also pass `--force` or the command exits without writing.
+
+`--list-add-ons` and `--addon-details` respect the selected build tool and
+`--router-only`. With `--json`, compatibility warnings go to stderr.
+
+Rsbuild Start projects support five deployment adapters through Nitro's
+experimental Rsbuild integration: `nitro`, `railway`, `render`, `vercel`,
+and `netlify`. These adapters require Node.js >=22.22 and Rsbuild >=2.3.
+Cloudflare requires Vite. Router-only projects do not support deployment adapters.
 
 ### Programmatic generation
 

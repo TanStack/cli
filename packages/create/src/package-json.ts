@@ -1,6 +1,8 @@
 import { render } from 'ejs'
 import { formatCommand, sortObject } from './utils.js'
 import { getPackageManagerExecuteCommand } from './package-manager.js'
+import { usesRsbuildNitro } from './build-tools.js'
+import { mergePackageEngines } from './package-engines.js'
 import type { AddOn, Options } from './types.js'
 
 export function mergePackageJSON(
@@ -23,6 +25,12 @@ export function mergePackageJSON(
       ...(overlayPackageJSON?.scripts || {}),
     },
   }
+
+  const engines = mergePackageEngines(
+    packageJSON.engines,
+    overlayPackageJSON?.engines,
+  )
+  if (engines) mergedPackageJSON.engines = engines
 
   const baseOnlyBuiltDependencies = Array.isArray(
     packageJSON.pnpm?.onlyBuiltDependencies,
@@ -62,6 +70,7 @@ export function createPackageJSON(
 ) {
   const packageManager = options.packageManager
   const bundler = options.bundler ?? 'vite'
+  const nitro = usesRsbuildNitro(options)
   const blank = options.projectPreset === 'blank'
   const includeDevtools =
     !blank ||
@@ -86,6 +95,7 @@ export function createPackageJSON(
   const additions: Array<Record<string, any> | undefined> = [
     options.framework.optionalPackages.typescript,
     options.framework.optionalPackages.bundlers?.[bundler],
+    nitro ? options.framework.optionalPackages.bundlerNitro?.[bundler] : undefined,
     includeDevtools ? options.framework.optionalPackages.devtools : undefined,
     includeDevtools
       ? options.framework.optionalPackages.bundlerDevtools?.[bundler]
@@ -111,6 +121,10 @@ export function createPackageJSON(
   ]
   for (const addition of additions.filter(Boolean)) {
     packageJSON = mergePackageJSON(packageJSON, addition)
+  }
+
+  if (nitro) {
+    delete packageJSON.dependencies?.srvx
   }
 
   for (const addOn of options.chosenAddOns) {
