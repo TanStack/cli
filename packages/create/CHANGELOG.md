@@ -1,5 +1,13 @@
 # @tanstack/create
 
+## 0.73.3
+
+### Patch Changes
+
+- Restore Apollo Client router initialization (`ApolloClient`, `routerWithApolloClient`, and `routerWithApolloClient.defaultContext`) in React Start's `src/router.tsx` template, compose it with `tanstack-query` context when both add-ons are enabled, and fix type-only and unused imports in `demo.apollo-client.tsx`. ([#629](https://github.com/TanStack/cli/pull/629))
+
+- Remove the broken default `start` script from Solid Start apps built with Vite. Deployment add-ons can still supply a start command for their own output. ([#630](https://github.com/TanStack/cli/pull/630))
+
 ## 0.73.2
 
 ### Patch Changes
