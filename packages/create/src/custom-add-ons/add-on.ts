@@ -1,9 +1,23 @@
+import { createHash } from 'node:crypto'
 import { readFile, watch } from 'node:fs/promises'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { basename, dirname, resolve } from 'node:path'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { basename, dirname, resolve, sep } from 'node:path'
 
 import { AddOnCompiledSchema } from '../types.js'
-import { createIgnore, recursivelyGatherFiles } from '../file-helpers.js'
+import {
+  createIgnore,
+  getBinaryFile,
+  isBase64,
+  recursivelyGatherFiles,
+} from '../file-helpers.js'
 import {
   compareFilesRecursively,
   createAppOptionsFromPersisted,
@@ -32,6 +46,7 @@ export const ADD_ON_IGNORE_FILES: Array<string> = [
 ]
 
 const INFO_FILE = '.add-on/info.json'
+const EXTRACTED_STATE_FILE = '.add-on/.extracted.json'
 const COMPILED_FILE = 'add-on.json'
 
 const ASSETS_DIR = 'assets'
@@ -58,6 +73,16 @@ export function camelCase(str: string) {
     .filter((part) => /^[a-zA-Z]+$/.test(part))
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('')
+}
+
+function routeNames(url: string) {
+  const name = basename(url)
+    .replace('.tsx', '')
+    .replace(/^demo/, '')
+    .replace('.', ' ')
+    .trim()
+
+  return { name, jsName: camelCase(basename(url)) }
 }
 
 export function templatize(routeCode: string, routeFile: string) {
@@ -88,15 +113,7 @@ export function templatize(routeCode: string, routeFile: string) {
     console.error(`No route found in the file: ${routeFile}`)
   }
 
-  const name = basename(path)
-    .replace('.tsx', '')
-    .replace(/^demo/, '')
-    .replace('.', ' ')
-    .trim()
-
-  const jsName = camelCase(basename(path))
-
-  return { url: path, code, name, jsName }
+  return { url: path, code, ...routeNames(path) }
 }
 
 export async function validateAddOnSetup(environment: Environment) {
@@ -158,41 +175,189 @@ export async function generateProject(persistedOptions: PersistedOptions) {
   return { info, output }
 }
 
+function toRelPath(path: string): string {
+  return path.replace(/^\.\//, '')
+}
+
+function hashContent(content: string | Buffer): string {
+  return createHash('sha256').update(content).digest('hex')
+}
+
+function readExtractedHashes(): Record<string, string> {
+  if (!existsSync(EXTRACTED_STATE_FILE)) {
+    return {}
+  }
+  try {
+    return JSON.parse(readFileSync(EXTRACTED_STATE_FILE, 'utf-8'))
+  } catch {
+    return {}
+  }
+}
+
 export async function buildAssetsDirectory(
   output: {
     files: Record<string, string>
+    base64Files?: Set<string>
   },
   info: AddOnInfo,
 ) {
   const assetsDir = resolve(ADD_ON_DIR, ASSETS_DIR)
   const ignore = createIgnore(process.cwd())
 
-  if (!existsSync(assetsDir)) {
-    const changedFiles: Record<string, string> = {}
-    await compareFilesRecursively('.', ignore, output.files, changedFiles)
+  // Generated paths are relative, but walking '.' yields './'-prefixed ones.
+  const originalFiles = Object.fromEntries(
+    Object.entries(output.files).map(([file, contents]) => [
+      `./${file}`,
+      contents,
+    ]),
+  )
+  const originalBase64Files = new Set(
+    Array.from(output.base64Files ?? [], (file) => `./${file}`),
+  )
+  const changedFiles: Record<string, string> = {}
+  await compareFilesRecursively(
+    '.',
+    ignore,
+    originalFiles,
+    changedFiles,
+    originalBase64Files,
+  )
 
-    for (const file of Object.keys(changedFiles).filter(
-      (file) => !ADD_ON_IGNORE_FILES.includes(basename(file)),
-    )) {
-      mkdirSync(dirname(resolve(assetsDir, file)), {
-        recursive: true,
-      })
-      if (file.includes('/routes/')) {
-        const { url, code, name, jsName } = templatize(changedFiles[file], file)
-        info.routes ||= []
-        if (!info.routes.find((r) => r.url === url)) {
-          info.routes.push({
-            url,
-            name,
-            jsName,
-            path: file,
-          })
+  const extractedHashes = readExtractedHashes()
+  let hashesChanged = false
+  const activeTargetRelPaths = new Set<string>()
+
+  for (const file of Object.keys(changedFiles).filter(
+    (file) => !ADD_ON_IGNORE_FILES.includes(basename(file)),
+  )) {
+    let targetRelPath: string
+    let content: string | Buffer
+    let routeEntry: {
+      url: string
+      name: string
+      jsName: string
+      path: string
+    } | null = null
+
+    if (file.includes('/routes/') && !isBase64(changedFiles[file])) {
+      const { url, code, name, jsName } = templatize(changedFiles[file], file)
+      routeEntry = {
+        url,
+        name,
+        jsName,
+        path: file,
+      }
+      targetRelPath = `${file}.ejs`
+      content = code
+    } else {
+      targetRelPath = file
+      content = getBinaryFile(changedFiles[file]) ?? changedFiles[file]
+    }
+
+    activeTargetRelPaths.add(targetRelPath)
+
+    const targetPath = resolve(assetsDir, targetRelPath)
+    const newHash = hashContent(content)
+    if (existsSync(targetPath)) {
+      const currentHash = hashContent(readFileSync(targetPath))
+      if (extractedHashes[targetRelPath] !== currentHash) {
+        if (currentHash === newHash) {
+          extractedHashes[targetRelPath] = newHash
+          hashesChanged = true
+        } else {
+          continue
         }
-        writeFileSync(resolve(assetsDir, `${file}.ejs`), code)
-      } else {
-        writeFileSync(resolve(assetsDir, file), changedFiles[file])
       }
     }
+
+    mkdirSync(dirname(targetPath), {
+      recursive: true,
+    })
+    writeFileSync(targetPath, content)
+
+    if (extractedHashes[targetRelPath] !== newHash) {
+      extractedHashes[targetRelPath] = newHash
+      hashesChanged = true
+    }
+
+    if (routeEntry) {
+      info.routes ||= []
+      // Authors edit names and icons in info.json, so only touch what moved.
+      const existing =
+        info.routes.find(
+          (r) => r.path && toRelPath(r.path) === toRelPath(file),
+        ) ??
+        info.routes.find(
+          (r) =>
+            r.url === routeEntry.url &&
+            (!r.path || !existsSync(toRelPath(r.path))),
+        )
+      if (!existing) {
+        info.routes.push(routeEntry)
+      } else if (existing.url !== routeEntry.url) {
+        // Names that no longer match the old URL were customized, so keep them.
+        const generated = routeNames(existing.url ?? '')
+        if (existing.name === generated.name) existing.name = routeEntry.name
+        if (existing.jsName === generated.jsName) {
+          existing.jsName = routeEntry.jsName
+        }
+        existing.url = routeEntry.url
+      } else if (
+        existing.path &&
+        toRelPath(existing.path) !== toRelPath(file)
+      ) {
+        existing.path = file
+      }
+    }
+  }
+
+  const ownAssetsDir = resolve(realpathSync('.'), ADD_ON_DIR, ASSETS_DIR)
+  const removedSourcePaths = new Set<string>()
+  for (const [relPath, recordedHash] of Object.entries(extractedHashes)) {
+    if (activeTargetRelPaths.has(relPath)) continue
+
+    const targetPath = resolve(ownAssetsDir, relPath)
+    if (!existsSync(targetPath)) {
+      delete extractedHashes[relPath]
+      hashesChanged = true
+      removedSourcePaths.add(
+        toRelPath(relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath),
+      )
+      continue
+    }
+
+    // Only clean up regular files in our own assets, never through a symlink.
+    if (
+      !targetPath.startsWith(ownAssetsDir + sep) ||
+      realpathSync(targetPath) !== targetPath ||
+      !statSync(targetPath).isFile()
+    ) {
+      continue
+    }
+
+    const currentHash = hashContent(readFileSync(targetPath))
+    if (currentHash === recordedHash) {
+      unlinkSync(targetPath)
+      delete extractedHashes[relPath]
+      hashesChanged = true
+      removedSourcePaths.add(
+        toRelPath(relPath.endsWith('.ejs') ? relPath.slice(0, -4) : relPath),
+      )
+    }
+  }
+
+  if (removedSourcePaths.size > 0 && info.routes) {
+    info.routes = info.routes.filter(
+      (r) => !r.path || !removedSourcePaths.has(toRelPath(r.path)),
+    )
+  }
+
+  if (hashesChanged) {
+    mkdirSync(resolve(dirname(EXTRACTED_STATE_FILE)), { recursive: true })
+    writeFileSync(
+      EXTRACTED_STATE_FILE,
+      JSON.stringify(extractedHashes, null, 2),
+    )
   }
 }
 
@@ -202,7 +367,7 @@ export async function updateAddOnInfo(environment: Environment) {
   )
 
   info.packageAdditions = createPackageAdditions(
-    JSON.parse(output.files['./package.json']),
+    JSON.parse(output.files['package.json']),
     JSON.parse((await readFile('package.json')).toString()),
   )
 
@@ -221,7 +386,8 @@ export async function compileAddOn(environment: Environment) {
 
   const compiledInfo: AddOnCompiled = {
     ...info,
-    files: await recursivelyGatherFiles(assetsDir),
+    // The directory only exists once a changed file has been extracted.
+    files: existsSync(assetsDir) ? await recursivelyGatherFiles(assetsDir) : {},
     deletedFiles: [],
   }
 
@@ -249,7 +415,10 @@ export async function devAddOn(environment: Environment) {
     try {
       await updateAddOnInfo(environment)
       await compileAddOn(environment)
-      environment.info('Add-on updated.', 'Compiled add-on.json and refreshed .add-on')
+      environment.info(
+        'Add-on updated.',
+        'Compiled add-on.json and refreshed .add-on',
+      )
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       environment.error('Failed to rebuild add-on.', message)

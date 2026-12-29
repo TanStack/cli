@@ -99,7 +99,13 @@ export async function compileStarter(environment: Environment) {
 
   const ignore = createIgnore(process.cwd())
   const changedFiles: Record<string, string> = {}
-  await compareFilesRecursively('.', ignore, output.files, changedFiles)
+  await compareFilesRecursively(
+    '.',
+    ignore,
+    output.files,
+    changedFiles,
+    output.base64Files,
+  )
 
   const deletedFiles: Array<string> = []
   for (const file of Object.keys(output.files)) {
