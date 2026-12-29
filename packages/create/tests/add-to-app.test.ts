@@ -783,7 +783,7 @@ describe('addToApp', () => {
     })
   })
 
-  it('preserves extra null and __proto__ keys in existing addOnOptions', async () => {
+  it('preserves unrelated non-object, array, null, and __proto__ keys in existing addOnOptions', async () => {
     const reactFramework = getManifestFrameworkById('react')
     if (!reactFramework) throw new Error('Missing react framework')
     __testRegisterFramework(reactFramework)
@@ -797,7 +797,7 @@ describe('addToApp', () => {
       chosenAddOns: ['drizzle'],
     }).replace(
       /\}$/,
-      ',"addOnOptions":{"__proto__":{"choice":"A"},"drizzle":{"database":"sqlite","__proto__":"custom","n":null}}}',
+      ',"addOnOptions":{"other":null,"none":false,"arr":[1],"ok":{"v":null},"__proto__":{"choice":"A"},"drizzle":{"database":"sqlite","__proto__":"custom","n":null}}}',
     )
     await environment.writeFile('/foo/.cta.json', rawCtaJson)
     await environment.writeFile(
@@ -812,6 +812,10 @@ describe('addToApp', () => {
 
     const persistedRaw = await environment.readFile('/foo/.cta.json')
     const persisted = JSON.parse(persistedRaw)
+    expect(persisted.addOnOptions.other).toBeNull()
+    expect(persisted.addOnOptions.none).toBe(false)
+    expect(persisted.addOnOptions.arr).toEqual([1])
+    expect(persisted.addOnOptions.ok).toEqual({ v: null })
     expect(
       Object.prototype.hasOwnProperty.call(persisted.addOnOptions, '__proto__'),
     ).toBe(true)

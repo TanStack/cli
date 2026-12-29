@@ -117,31 +117,39 @@ function cloneRecord(record: Record<string, any>): Record<string, any> {
   return copy
 }
 
+function isRecord(value: unknown): value is Record<string, any> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
 function mergeAddOnOptions(
   defaults: Record<string, Record<string, any>>,
   existing?: unknown,
 ): Record<string, Record<string, any>> | undefined {
-  if (Object.keys(defaults).length === 0 && existing === undefined) {
-    return undefined
+  if (Object.keys(defaults).length === 0) {
+    return existing as Record<string, Record<string, any>> | undefined
   }
 
-  const merged: Record<string, Record<string, any>> = {}
+  const merged: Record<string, any> = {}
 
-  if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
+  if (isRecord(existing)) {
     for (const [addOnId, optionValues] of Object.entries(existing)) {
-      if (
-        optionValues &&
-        typeof optionValues === 'object' &&
-        !Array.isArray(optionValues)
-      ) {
-        setOwnProperty(merged, addOnId, cloneRecord(optionValues))
-      }
+      setOwnProperty(
+        merged,
+        addOnId,
+        isRecord(optionValues) ? cloneRecord(optionValues) : optionValues,
+      )
     }
   }
 
   for (const [addOnId, defaultValues] of Object.entries(defaults)) {
-    const current = Object.prototype.hasOwnProperty.call(merged, addOnId)
-      ? cloneRecord(merged[addOnId])
+    const existingForAddOn = Object.prototype.hasOwnProperty.call(
+      merged,
+      addOnId,
+    )
+      ? merged[addOnId]
+      : undefined
+    const current = isRecord(existingForAddOn)
+      ? cloneRecord(existingForAddOn)
       : {}
     for (const [key, defaultValue] of Object.entries(defaultValues)) {
       if (
