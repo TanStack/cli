@@ -1,4 +1,10 @@
-import { createRouter as createTanStackRouter } from '@tanstack/react-router'
+<% if (addOnEnabled['apollo-client']) { %>import { HttpLink } from '@apollo/client'
+import {
+  ApolloClient,
+  InMemoryCache,
+  routerWithApolloClient,
+} from '@apollo/client-integration-tanstack-start'
+<% } %>import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { routeTree } from './routeTree.gen'
 <% if (addOnEnabled.paraglide) { %>import { deLocalizeUrl, localizeUrl } from './paraglide/runtime'
 <% } %><% if (addOnEnabled['tanstack-query']) { %><% if (addOnEnabled.tRPC || routerOnly) { %>
@@ -12,15 +18,29 @@ import <% if (addOnEnabled.tRPC) { %>TanstackQueryProvider, <% } %>{ getContext 
 <% } %>
 
 export function getRouter() {
-  <% if (addOnEnabled['tanstack-query']) { %>
+  <% if (addOnEnabled['apollo-client']) { %>
+  const apolloClient = new ApolloClient({
+    cache: new InMemoryCache(),
+    link: new HttpLink({
+      uri:
+        import.meta.env.VITE_GRAPHQL_ENDPOINT ||
+        'https://countries.trevorblades.com/',
+    }),
+  })
+  <% } %><% if (addOnEnabled['tanstack-query']) { %>
   const context = getContext();
   <% } %>
   
   const router = createTanStackRouter({
-    routeTree,<% if (addOnEnabled['tanstack-query']) { %>
+    routeTree,<% if (addOnEnabled['tanstack-query'] && addOnEnabled['apollo-client']) { %>
+    context: {
+      ...context,
+      ...routerWithApolloClient.defaultContext,
+    },<% } else if (addOnEnabled['tanstack-query']) { %>
     context,<% } else if (addOnEnabled['apollo-client']) { %>
-    context: {} as any,
-<% } %>
+    context: {
+      ...routerWithApolloClient.defaultContext,
+    },<% } %>
     scrollRestoration: true,
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
@@ -45,7 +65,7 @@ export function getRouter() {
   setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })
 <% } %>
 
-  return router
+  return <% if (addOnEnabled['apollo-client']) { %>routerWithApolloClient(router, apolloClient)<% } else { %>router<% } %>
 }
 
 declare module '@tanstack/react-router' {

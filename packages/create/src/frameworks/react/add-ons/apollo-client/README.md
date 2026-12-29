@@ -36,7 +36,7 @@ The default configuration already uses this pattern:
 
 ```tsx
 uri: import.meta.env.VITE_GRAPHQL_ENDPOINT ||
-  'https://your-graphql-api.example.com/graphql'
+  'https://countries.trevorblades.com/'
 ```
 
 ## Usage Patterns
@@ -46,7 +46,8 @@ uri: import.meta.env.VITE_GRAPHQL_ENDPOINT ||
 Use `preloadQuery` in route loaders for optimal streaming SSR performance:
 
 ```tsx
-import { gql, TypedDocumentNode } from '@apollo/client'
+import type { TypedDocumentNode } from '@apollo/client'
+import { gql } from '@apollo/client'
 import { useReadQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -85,7 +86,8 @@ function RouteComponent() {
 Use `useSuspenseQuery` directly in components with automatic suspense support:
 
 ```tsx
-import { gql, TypedDocumentNode } from '@apollo/client'
+import type { TypedDocumentNode } from '@apollo/client'
+import { gql } from '@apollo/client'
 import { useSuspenseQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
 
