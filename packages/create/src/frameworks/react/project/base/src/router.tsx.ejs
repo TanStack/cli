@@ -1,4 +1,10 @@
-import { createRouter as createTanStackRouter } from '@tanstack/react-router'
+<% if (addOnEnabled['apollo-client']) { %>import { HttpLink } from '@apollo/client'
+import {
+  ApolloClient,
+  InMemoryCache,
+  routerWithApolloClient,
+} from '@apollo/client-integration-tanstack-start'
+<% } %>import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { routeTree } from './routeTree.gen'
 <% if (addOnEnabled.paraglide) { %>import { deLocalizeUrl, localizeUrl } from './paraglide/runtime'
 <% } %><% if (addOnEnabled['tanstack-query']) { %><% if (addOnEnabled.tRPC || routerOnly) { %>
@@ -9,13 +15,6 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 <% } %>
 import <% if (addOnEnabled.tRPC) { %>TanstackQueryProvider, <% } %>{ getContext } from './integrations/tanstack-query/root-provider'
-<% } %><% if (addOnEnabled['apollo-client']) { %>
-import {
-  ApolloClient,
-  InMemoryCache,
-  routerWithApolloClient,
-} from '@apollo/client-integration-tanstack-start'
-import { HttpLink } from '@apollo/client'
 <% } %>
 
 export function getRouter() {

@@ -1,7 +1,7 @@
+import type { TypedDocumentNode } from '@apollo/client'
 import { gql } from '@apollo/client'
 import { useReadQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
-import type { TypedDocumentNode } from '@apollo/client'
 
 // Example GraphQL query - replace with your own schema
 const EXAMPLE_QUERY: TypedDocumentNode<{
