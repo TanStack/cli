@@ -175,10 +175,13 @@ async function createOptions(
   const bundler = json.bundler ?? 'vite'
 
   const starter = json.starter ? await loadStarter(json.starter) : undefined
-  const chosenAddOns = await finalizeAddOns(framework!, json.mode!, [
-    ...json.chosenAddOns,
-    ...addOns,
-  ], bundler)
+  const chosenAddOns = await finalizeAddOns(
+    framework!,
+    json.mode!,
+    [...json.chosenAddOns, ...addOns],
+    bundler,
+    json.routerOnly === true,
+  )
 
   if (bundler === 'rsbuild') {
     assertNoExclusiveAddOnConflicts(chosenAddOns)
