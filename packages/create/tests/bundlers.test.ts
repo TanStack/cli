@@ -270,6 +270,8 @@ describe('bundler project generation', () => {
           expect(packageJSON.scripts.start).toContain('srvx')
           expect(packageJSON.dependencies).toHaveProperty('srvx')
           expect(files[configFile]).toContain(`${startPackage}/plugin/rsbuild`)
+        } else {
+          expect(packageJSON.scripts).not.toHaveProperty('start')
         }
       }
     },
