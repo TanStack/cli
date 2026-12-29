@@ -830,6 +830,85 @@ describe('addToApp', () => {
     expect(persisted.addOnOptions.drizzle.database).toBe('sqlite')
     expect(persisted.addOnOptions.drizzle.n).toBeNull()
   })
+
+  it.each(['clerk', 'drizzle', 'oRPC'])(
+    'rejects Start-only add-on %s when .cta.json has routerOnly: true',
+    async (addOnId) => {
+      const reactFramework = getManifestFrameworkById('react')
+      if (!reactFramework) throw new Error('Missing react framework')
+      __testRegisterFramework(reactFramework)
+
+      const { environment, output } = createMemoryEnvironment('/foo')
+      const ctaJson: PersistedOptions = {
+        ...fakeCTAJSON,
+        framework: 'react',
+        mode: 'file-router',
+        routerOnly: true,
+        chosenAddOns: [],
+      }
+      const initialCtaJson = JSON.stringify(ctaJson, null, 2)
+      const initialPackageJson = JSON.stringify(
+        { name: 'test', version: '1.0.0', dependencies: {} },
+        null,
+        2,
+      )
+      await environment.writeFile('/foo/.cta.json', initialCtaJson)
+      await environment.writeFile('/foo/package.json', initialPackageJson)
+      environment.startRun()
+      const executeSpy = vi.spyOn(environment, 'execute')
+
+      await expect(
+        addToApp(environment, [addOnId], '/foo', {
+          forced: true,
+          intent: false,
+        }),
+      ).rejects.toThrow(`Add-on "${addOnId}" does not support Router-only apps.`)
+
+      environment.finishRun()
+      expect(output.files).toEqual({
+        'package.json': initialPackageJson,
+      })
+      expect(executeSpy).not.toHaveBeenCalled()
+      expect(await environment.readFile('/foo/.cta.json')).toBe(initialCtaJson)
+    },
+  )
+
+  it('allows compatible add-ons in a Router-only app and preserves routerOnly: true', async () => {
+    const reactFramework = getManifestFrameworkById('react')
+    if (!reactFramework) throw new Error('Missing react framework')
+    __testRegisterFramework(reactFramework)
+
+    const { environment } = createMemoryEnvironment('/foo')
+    environment.startRun()
+    const ctaJson: PersistedOptions = {
+      ...fakeCTAJSON,
+      framework: 'react',
+      mode: 'file-router',
+      routerOnly: true,
+      chosenAddOns: ['biome', 'tanstack-query'],
+    }
+    await environment.writeFile('/foo/.cta.json', JSON.stringify(ctaJson))
+    await environment.writeFile(
+      '/foo/package.json',
+      JSON.stringify({ name: 'test', version: '1.0.0', dependencies: {} }),
+    )
+
+    const errorSpy = vi.spyOn(environment, 'error')
+    await addToApp(environment, ['paraglide'], '/foo', {
+      forced: true,
+      intent: false,
+    })
+
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(environment.exists('/foo/src/server.ts')).toBe(false)
+    const persisted = JSON.parse(await environment.readFile('/foo/.cta.json'))
+    expect(persisted.routerOnly).toBe(true)
+    expect(persisted.chosenAddOns).toEqual([
+      'biome',
+      'tanstack-query',
+      'paraglide',
+    ])
+  })
 })
 
 

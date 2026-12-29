@@ -213,6 +213,85 @@ describe('selectAddOns', () => {
       ),
     ).rejects.toThrowError(/exit/)
   })
+
+  it('filters Start-only add-ons and skips example prompts when routerOnly is true', async () => {
+    const noteSpy = vi.spyOn(clack, 'note').mockImplementation(() => {})
+    const multiselectSpy = vi
+      .spyOn(clack, 'multiselect')
+      .mockImplementation(async () => ['tanstack-query'])
+    vi.spyOn(clack, 'isCancel').mockImplementation(() => false)
+    noteSpy.mockClear()
+    multiselectSpy.mockClear()
+
+    const framework = {
+      getAddOns: () =>
+        [
+          {
+            id: 'tanstack-query',
+            name: 'TanStack Query',
+            description: 'Async state management',
+            type: 'add-on',
+            modes: ['file-router'],
+            supportsRouterOnly: true,
+          },
+          {
+            id: 'drizzle',
+            name: 'Drizzle',
+            description: 'Start-only ORM',
+            type: 'add-on',
+            modes: ['file-router'],
+          },
+          {
+            id: 'blog-example',
+            name: 'Blog Example',
+            description: 'Demo example',
+            type: 'example',
+            modes: ['file-router'],
+          },
+        ] as Array<AddOn>,
+    } as Framework
+
+    await expect(
+      selectAddOns(
+        framework,
+        'file-router',
+        'add-on',
+        'Select add-ons',
+        [],
+        true,
+        'vite',
+        true,
+      ),
+    ).resolves.toEqual(['tanstack-query'])
+    expect(multiselectSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: [
+          {
+            value: 'tanstack-query',
+            label: 'TanStack Query',
+            hint: 'Async state management',
+          },
+        ],
+      }),
+    )
+
+    noteSpy.mockClear()
+    multiselectSpy.mockClear()
+    await expect(
+      selectAddOns(
+        framework,
+        'file-router',
+        'example',
+        'Would you like any examples?',
+        [],
+        true,
+        'vite',
+        true,
+      ),
+    ).resolves.toEqual([])
+    expect(noteSpy).not.toHaveBeenCalled()
+    expect(multiselectSpy).not.toHaveBeenCalled()
+  })
 })
 
 describe('selectGit', () => {

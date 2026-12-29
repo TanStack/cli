@@ -320,11 +320,15 @@ export async function promptForAddOns(): Promise<Array<string>> {
   const addOns: Set<string> = new Set()
 
   const bundler = resolveBundler(framework, config.bundler).id
+  const routerOnly = config.routerOnly === true
 
   if (bundler === 'rsbuild') {
-    const toolchains = getAllAddOns(framework, config.mode!, bundler).filter(
-      (addOn) => addOn.type === 'toolchain',
-    )
+    const toolchains = getAllAddOns(
+      framework,
+      config.mode!,
+      bundler,
+      routerOnly,
+    ).filter((addOn) => addOn.type === 'toolchain')
     const configuredAddOnIds = new Set(
       config.chosenAddOns.map((addOn) => addOn.toLowerCase()),
     )
@@ -355,6 +359,7 @@ export async function promptForAddOns(): Promise<Array<string>> {
       unavailableToolchains,
       false,
       bundler,
+      routerOnly,
     )) {
       addOns.add(addOn)
     }
@@ -367,6 +372,9 @@ export async function promptForAddOns(): Promise<Array<string>> {
     'add-on',
     'What add-ons would you like for your project?',
     config.chosenAddOns,
+    true,
+    bundler,
+    routerOnly,
   )) {
     addOns.add(addOn)
   }
@@ -377,6 +385,9 @@ export async function promptForAddOns(): Promise<Array<string>> {
     'example',
     'Would you like any examples?',
     config.chosenAddOns,
+    true,
+    bundler,
+    routerOnly,
   )) {
     addOns.add(addOn)
   }

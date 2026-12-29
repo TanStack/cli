@@ -466,4 +466,80 @@ describe('promptForAddOns', () => {
     await expect(promptForAddOns()).resolves.toEqual([])
     expect(prompts.selectAddOns).not.toHaveBeenCalled()
   })
+
+  it.each([true, false, undefined])(
+    'passes bundler and routerOnly=%s from .cta.json to selectAddOns',
+    async (routerOnly) => {
+      vi.mocked(prompts.selectAddOns).mockReset().mockResolvedValue([])
+      vi.spyOn(create, 'readConfigFile').mockResolvedValue({
+        projectName: 'test',
+        framework: 'react',
+        bundler: 'vite',
+        mode: 'file-router',
+        chosenAddOns: ['react-query'],
+        ...(routerOnly !== undefined ? { routerOnly } : {}),
+        version: 1,
+      })
+
+      await expect(promptForAddOns()).resolves.toEqual([])
+      expect(prompts.selectAddOns).toHaveBeenNthCalledWith(
+        1,
+        expect.anything(),
+        'file-router',
+        'add-on',
+        'What add-ons would you like for your project?',
+        ['react-query'],
+        true,
+        'vite',
+        routerOnly === true,
+      )
+      expect(prompts.selectAddOns).toHaveBeenNthCalledWith(
+        2,
+        expect.anything(),
+        'file-router',
+        'example',
+        'Would you like any examples?',
+        ['react-query'],
+        true,
+        'vite',
+        routerOnly === true,
+      )
+    },
+  )
+
+  it('passes routerOnly in the Rsbuild branch', async () => {
+    vi.mocked(prompts.selectAddOns).mockReset().mockResolvedValue(['biome'])
+    vi.spyOn(create, 'readConfigFile').mockResolvedValue({
+      projectName: 'test',
+      framework: 'react',
+      bundler: 'rsbuild',
+      mode: 'file-router',
+      chosenAddOns: [],
+      routerOnly: true,
+      version: 1,
+    })
+    const getAllAddOnsSpy = vi.spyOn(create, 'getAllAddOns')
+
+    try {
+      await expect(promptForAddOns()).resolves.toEqual(['biome'])
+      expect(getAllAddOnsSpy).toHaveBeenCalledWith(
+        expect.anything(),
+        'file-router',
+        'rsbuild',
+        true,
+      )
+      expect(prompts.selectAddOns).toHaveBeenCalledWith(
+        expect.anything(),
+        'file-router',
+        'toolchain',
+        'Which toolchain would you like to add?',
+        [],
+        false,
+        'rsbuild',
+        true,
+      )
+    } finally {
+      getAllAddOnsSpy.mockRestore()
+    }
+  })
 })
