@@ -6,7 +6,11 @@ import { createApp } from '../src/create-app.js'
 import { createApp as createEdgeApp } from '../src/edge-create-app.js'
 
 import { createMemoryEnvironment } from '../src/environment.js'
-import type { AddOn, Options } from '../src/types.js'
+import { normalizePath } from '../src/edge-path.js'
+import type { AddOn, Options, Starter } from '../src/types.js'
+
+// Memory output uses absolute paths with forward slashes on every platform.
+const memoryPath = (path: string) => normalizePath(resolve(process.cwd(), path))
 
 const simpleOptions = {
   projectName: 'test',
@@ -53,7 +57,7 @@ describe('createApp', () => {
     const { environment, output } = createMemoryEnvironment()
     await createApp(environment, simpleOptions)
 
-    expect(output.files['/src/test.txt']).toEqual('Hello')
+    expect(output.files[memoryPath('/src/test.txt')]).toEqual('Hello')
   })
 
   it('should create an app - not silent', async () => {
@@ -63,11 +67,7 @@ describe('createApp', () => {
       targetDir: '/foo/bar/baz',
     })
 
-    const cwd = process.cwd()
-
-    expect(output.files[resolve(cwd, '/foo/bar/baz/src/test.txt')]).toEqual(
-      'Hello',
-    )
+    expect(output.files[memoryPath('/foo/bar/baz/src/test.txt')]).toEqual('Hello')
   })
 
   it('should create an app - with a starter', async () => {
@@ -82,10 +82,10 @@ describe('createApp', () => {
         getFiles: () => ['src/test2.txt'],
         getFileContents: () => 'Hello-2',
         getDeletedFiles: () => [],
-      } as unknown as AddOn,
+      } as unknown as Starter,
     })
 
-    expect(output.files['/src/test2.txt']).toEqual('Hello-2')
+    expect(output.files[memoryPath('/src/test2.txt')]).toEqual('Hello-2')
     expect(output.commands.some(({ command }) => command === 'echo')).toBe(true)
   })
 
@@ -231,7 +231,7 @@ describe('createApp', () => {
     })
 
     // This is ok, we convert to binary right at the end of the process
-    expect(output.files['/src/test2.txt']).toEqual('base64::aGVsbG8=')
+    expect(output.files[memoryPath('/src/test2.txt')]).toEqual('base64::aGVsbG8=')
     expect(output.commands.some(({ command }) => command === 'echo')).toBe(true)
   })
 
@@ -281,10 +281,10 @@ describe('createApp', () => {
     } as Options)
 
     for (const file of demoFiles) {
-      expect(output.files[`/${file}`]).toBeUndefined()
+      expect(output.files[memoryPath(`/${file}`)]).toBeUndefined()
     }
     for (const file of keepFiles) {
-      expect(output.files[`/${file}`]).toBeDefined()
+      expect(output.files[memoryPath(`/${file}`)]).toBeDefined()
     }
   })
 
@@ -309,7 +309,9 @@ describe('createApp', () => {
       ],
     } as Options)
 
-    expect(output.files['/src/components/demo-AIAssistant.tsx']).toBeDefined()
+    expect(
+      output.files[memoryPath('/src/components/demo-AIAssistant.tsx')],
+    ).toBeDefined()
   })
 
   it('writes .env.example from add-on envVars metadata', async () => {
@@ -345,7 +347,7 @@ describe('createApp', () => {
       ],
     } as Options)
 
-    const envExample = output.files['/.env.example']
+    const envExample = output.files[memoryPath('/.env.example')]
     expect(envExample).toBeDefined()
     expect(envExample).toContain('# Fake Auth')
     expect(envExample).toContain(
@@ -364,7 +366,7 @@ describe('createApp', () => {
       chosenAddOns: [],
     } as Options)
 
-    expect(output.files['/.env.example']).toBeUndefined()
+    expect(output.files[memoryPath('/.env.example')]).toBeUndefined()
   })
 
   it('dedupes env vars across add-ons in .env.example', async () => {
@@ -402,7 +404,7 @@ describe('createApp', () => {
       ],
     } as Options)
 
-    const envExample = output.files['/.env.example'] || ''
+    const envExample = output.files[memoryPath('/.env.example')] || ''
     const occurrences = envExample.match(/^SHARED_KEY=/gm) || []
     expect(occurrences.length).toBe(1)
   })
