@@ -91,6 +91,9 @@ export function createDefaultEnvironment(cancelSignal?: AbortSignal): Environmen
     readFile: async (path: string) => {
       return (await readFile(path)).toString()
     },
+    readFileBuffer: async (path: string) => {
+      return readFile(path)
+    },
     exists: (path: string) => existsSync(path),
     isDirectory: (path: string) => statSync(path).isDirectory(),
     readdir: async (path: string) => readdir(path),

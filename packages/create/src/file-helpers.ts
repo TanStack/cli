@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer'
 import { readdir } from 'node:fs/promises'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, extname, resolve } from 'node:path'
@@ -10,10 +11,12 @@ import type { Environment } from './types.js'
 const BINARY_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico']
 
 export function readFileHelper(path: string): string {
-  if (isBinaryFile(path)) {
-    return `base64::${readFileSync(path).toString('base64')}`
+  const contents = readFileSync(path)
+  // Decoding non UTF-8 contents as text is lossy, so keep the original bytes.
+  if (isBinaryFile(path) || !isUtf8(contents)) {
+    return convertBinaryContentsToBase64(contents)
   } else {
-    return readFileSync(path, 'utf-8').toString()
+    return contents.toString('utf-8')
   }
 }
 
