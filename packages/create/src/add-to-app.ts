@@ -96,10 +96,35 @@ export async function hasPendingGitChanges(
   return stdout.length > 0
 }
 
+function setOwnProperty(
+  target: Record<string, any>,
+  key: string,
+  value: unknown,
+) {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
+}
+
+function cloneRecord(record: Record<string, any>): Record<string, any> {
+  const copy: Record<string, any> = {}
+  for (const [key, value] of Object.entries(record)) {
+    setOwnProperty(copy, key, value)
+  }
+  return copy
+}
+
 function mergeAddOnOptions(
   defaults: Record<string, Record<string, any>>,
   existing?: unknown,
-): Record<string, Record<string, any>> {
+): Record<string, Record<string, any>> | undefined {
+  if (Object.keys(defaults).length === 0 && existing === undefined) {
+    return undefined
+  }
+
   const merged: Record<string, Record<string, any>> = {}
 
   if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
@@ -109,24 +134,25 @@ function mergeAddOnOptions(
         typeof optionValues === 'object' &&
         !Array.isArray(optionValues)
       ) {
-        merged[addOnId] = { ...optionValues }
+        setOwnProperty(merged, addOnId, cloneRecord(optionValues))
       }
     }
   }
 
   for (const [addOnId, defaultValues] of Object.entries(defaults)) {
-    const definedExistingValues: Record<string, any> = {}
-    if (Object.prototype.hasOwnProperty.call(merged, addOnId)) {
-      for (const [key, value] of Object.entries(merged[addOnId])) {
-        if (value !== undefined && value !== null) {
-          definedExistingValues[key] = value
-        }
+    const current = Object.prototype.hasOwnProperty.call(merged, addOnId)
+      ? cloneRecord(merged[addOnId])
+      : {}
+    for (const [key, defaultValue] of Object.entries(defaultValues)) {
+      if (
+        !Object.prototype.hasOwnProperty.call(current, key) ||
+        current[key] === undefined ||
+        current[key] === null
+      ) {
+        setOwnProperty(current, key, defaultValue)
       }
     }
-    merged[addOnId] = {
-      ...defaultValues,
-      ...definedExistingValues,
-    }
+    setOwnProperty(merged, addOnId, current)
   }
 
   return merged

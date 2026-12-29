@@ -782,6 +782,50 @@ describe('addToApp', () => {
       'partial-addon': { database: 'sqlite' },
     })
   })
+
+  it('preserves extra null and __proto__ keys in existing addOnOptions', async () => {
+    const reactFramework = getManifestFrameworkById('react')
+    if (!reactFramework) throw new Error('Missing react framework')
+    __testRegisterFramework(reactFramework)
+
+    const { environment } = createMemoryEnvironment('/foo')
+    environment.startRun()
+    const rawCtaJson = JSON.stringify({
+      ...fakeCTAJSON,
+      framework: 'react',
+      mode: 'file-router',
+      chosenAddOns: ['drizzle'],
+    }).replace(
+      /\}$/,
+      ',"addOnOptions":{"__proto__":{"choice":"A"},"drizzle":{"database":"sqlite","__proto__":"custom","n":null}}}',
+    )
+    await environment.writeFile('/foo/.cta.json', rawCtaJson)
+    await environment.writeFile(
+      '/foo/package.json',
+      JSON.stringify({ name: 'test', version: '1.0.0', dependencies: {} }),
+    )
+
+    await addToApp(environment, ['tanstack-query'], '/foo', {
+      forced: true,
+      intent: false,
+    })
+
+    const persistedRaw = await environment.readFile('/foo/.cta.json')
+    const persisted = JSON.parse(persistedRaw)
+    expect(
+      Object.prototype.hasOwnProperty.call(persisted.addOnOptions, '__proto__'),
+    ).toBe(true)
+    expect(persisted.addOnOptions['__proto__']).toEqual({ choice: 'A' })
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        persisted.addOnOptions.drizzle,
+        '__proto__',
+      ),
+    ).toBe(true)
+    expect(persisted.addOnOptions.drizzle['__proto__']).toBe('custom')
+    expect(persisted.addOnOptions.drizzle.database).toBe('sqlite')
+    expect(persisted.addOnOptions.drizzle.n).toBeNull()
+  })
 })
 
 
