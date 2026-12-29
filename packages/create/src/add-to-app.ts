@@ -1,7 +1,7 @@
 import { basename, resolve } from 'node:path'
 
 import { CONFIG_FILE } from './constants.js'
-import { finalizeAddOns } from './add-ons.js'
+import { finalizeAddOns, populateAddOnOptionsDefaults } from './add-ons.js'
 import { getFrameworkById } from './frameworks.js'
 import { createMemoryEnvironment } from './environment.js'
 import { createApp } from './create-app.js'
@@ -96,6 +96,42 @@ export async function hasPendingGitChanges(
   return stdout.length > 0
 }
 
+function mergeAddOnOptions(
+  defaults: Record<string, Record<string, any>>,
+  existing?: unknown,
+): Record<string, Record<string, any>> {
+  const merged: Record<string, Record<string, any>> = {}
+
+  if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
+    for (const [addOnId, optionValues] of Object.entries(existing)) {
+      if (
+        optionValues &&
+        typeof optionValues === 'object' &&
+        !Array.isArray(optionValues)
+      ) {
+        merged[addOnId] = { ...optionValues }
+      }
+    }
+  }
+
+  for (const [addOnId, defaultValues] of Object.entries(defaults)) {
+    const definedExistingValues: Record<string, any> = {}
+    if (Object.prototype.hasOwnProperty.call(merged, addOnId)) {
+      for (const [key, value] of Object.entries(merged[addOnId])) {
+        if (value !== undefined && value !== null) {
+          definedExistingValues[key] = value
+        }
+      }
+    }
+    merged[addOnId] = {
+      ...defaultValues,
+      ...definedExistingValues,
+    }
+  }
+
+  return merged
+}
+
 async function createOptions(
   json: PersistedOptions,
   addOns: Array<string>,
@@ -114,6 +150,11 @@ async function createOptions(
     assertNoExclusiveAddOnConflicts(chosenAddOns)
   }
 
+  const addOnOptions = mergeAddOnOptions(
+    populateAddOnOptionsDefaults(chosenAddOns),
+    json.addOnOptions,
+  )
+
   return {
     ...json,
     framework,
@@ -123,6 +164,7 @@ async function createOptions(
       chosenAddOns.some((addOn) => addOn.tailwind === true),
     addOns: true,
     chosenAddOns,
+    addOnOptions,
     targetDir,
     starter,
     intent: json.intent ?? false,
