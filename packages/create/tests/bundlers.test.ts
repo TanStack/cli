@@ -91,7 +91,11 @@ describe('bundler project generation', () => {
   it('aligns the Solid Biome schema with the pinned package version', async () => {
     const definition = createSolidFrameworkDefinition()
     const biome = definition.addOns.find((addOn) => addOn.id === 'biome')!
-    const values = { addOnOption: { biome: { preset: 'recommended' } }, bundler: 'vite' }
+    const values = {
+      addOnOption: { biome: { preset: 'recommended' } },
+      bundler: 'vite',
+      formatsTypeScript: true,
+    }
     const pkg = JSON.parse(render(biome.packageTemplate!, values))
     const config = JSON.parse(render(await biome.getFileContents('biome.json.ejs'), values))
     const version = pkg.devDependencies['@biomejs/biome']

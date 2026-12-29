@@ -1,7 +1,21 @@
 {
-  "$schema": "https://biomejs.dev/schemas/<%= addOnOption?.biome?.preset === 'ultracite' ? '2.6.7' : '2.4.5' %>/schema.json",
-  <% if (addOnOption?.biome?.preset === 'ultracite') { %>"extends": ["ultracite/biome/core", "ultracite/biome/solid"],
-  "overrides": [{"includes": ["**/src/components/**"], "linter": {"rules": {"style": {"useFilenamingConvention": {"level": "error", "options": {"filenameCases": ["PascalCase", "kebab-case"]}}}}}}],<% if (tailwind) { %>
+  "$schema": "https://biomejs.dev/schemas/<%= addOnOption?.biome?.preset === 'ultracite' ? '2.6.7' : '2.4.5' %>/schema.json",<% if (addOnOption?.biome?.preset === 'ultracite') { %>
+  "extends": ["ultracite/biome/core", "ultracite/biome/solid"],
+  "overrides": [
+    {
+      "includes": ["**/src/components/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": {
+              "level": "error",
+              "options": { "filenameCases": ["PascalCase", "kebab-case"] }
+            }
+          }
+        }
+      }
+    }
+  ],<% if (tailwind) { %>
   "tailwind": { "stylesheet": "./src/styles.css" },<% } %><% } %>
   "vcs": {
     "enabled": false,
@@ -21,7 +35,8 @@
   },
   "formatter": {
     "enabled": true,
-    "indentStyle": "tab"
+    <% if (formatsTypeScript) { %>"indentStyle": "space",
+    "indentWidth": 2<% } else { %>"indentStyle": "tab"<% } %>
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
@@ -30,9 +45,13 @@
       "recommended": true
     }
   },
-  "javascript": {
+  <% if (!formatsTypeScript) { %>"json": {
+    "formatter": { "indentStyle": "space", "indentWidth": 2 }
+  },
+  <% } %>"javascript": {
     "formatter": {
-      "quoteStyle": "double"
+      <% if (formatsTypeScript) { %>"quoteStyle": "single",
+      "semicolons": "asNeeded"<% } else { %>"quoteStyle": "double"<% } %>
     }
   }
 }
