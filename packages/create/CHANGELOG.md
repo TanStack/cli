@@ -1,5 +1,13 @@
 # @tanstack/create
 
+## 0.73.4
+
+### Patch Changes
+
+- Enforce `routerOnly` from `.cta.json` when adding add-ons with `addToApp` and `promptForAddOns` (`tanstack add`), rejecting Start-only add-ons and only offering Router-only compatible add-ons during interactive selection. ([#632](https://github.com/TanStack/cli/pull/632))
+
+- Move the React Neon add-on client from `src/db.ts` to `src/lib/neon.ts` so combining the `neon` and `prisma` add-ons does not overwrite `src/db.ts` and break demo or Better Auth imports. ([#633](https://github.com/TanStack/cli/pull/633))
+
 ## 0.73.3
 
 ### Patch Changes

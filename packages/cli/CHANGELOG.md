@@ -1,5 +1,14 @@
 # @tanstack/cli
 
+## 0.73.10
+
+### Patch Changes
+
+- Enforce `routerOnly` from `.cta.json` when adding add-ons with `addToApp` and `promptForAddOns` (`tanstack add`), rejecting Start-only add-ons and only offering Router-only compatible add-ons during interactive selection. ([#632](https://github.com/TanStack/cli/pull/632))
+
+- Updated dependencies [[`e52e980`](https://github.com/TanStack/cli/commit/e52e9803594355189592f95ddff97dd714594fce), [`c9eedfe`](https://github.com/TanStack/cli/commit/c9eedfe48ae10be9e87872436ab2b5a2c9eb9faa)]:
+  - @tanstack/create@0.73.4
+
 ## 0.73.9
 
 ### Patch Changes
