@@ -153,9 +153,8 @@ describe('framework templates', () => {
       expect(router).toContain(
         "import { getContext } from './integrations/tanstack-query/provider'",
       )
-      expect(router).toContain('Wrap: (props: { children: JSX.Element }) => (')
-      expect(router).toContain(
-        '<QueryClientProvider client={context.queryClient}>',
+      expect(router).toMatch(
+        /export function getRouter\(\) \{\s*const context = getContext\(\)\s*const router = createTanStackRouter\(\{\s*routeTree,\s*context,\s*Wrap: \(props: \{ children: JSX\.Element \}\) => \(\s*<QueryClientProvider client=\{context\.queryClient\}>\s*\{props\.children\}\s*<\/QueryClientProvider>\s*\),/,
       )
 
       const queryAddOn = framework.addOns.find(
