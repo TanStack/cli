@@ -7,9 +7,12 @@ import { createTemplateFile } from '../src/template-file.js'
 
 import type { FrameworkDefinition, Options } from '../src/types.js'
 
-async function renderRouterOnlyEntries(
+async function renderRouterEntries(
   framework: FrameworkDefinition,
-  query = false,
+  {
+    routerOnly = true,
+    query = false,
+  }: { routerOnly?: boolean; query?: boolean } = {},
 ) {
   const { environment, output } = createMemoryEnvironment()
   const { base, addOns, ...definition } = framework
@@ -31,7 +34,7 @@ async function renderRouterOnlyEntries(
     typescript: true,
     tailwind: true,
     mode: 'file-router',
-    routerOnly: true,
+    routerOnly,
     git: false,
     install: false,
     intent: false,
@@ -39,7 +42,9 @@ async function renderRouterOnlyEntries(
   const templateFile = createTemplateFile(environment, options)
 
   environment.startRun()
-  await templateFile('src/main.tsx.ejs', framework.base['src/main.tsx.ejs'])
+  if (routerOnly) {
+    await templateFile('src/main.tsx.ejs', framework.base['src/main.tsx.ejs'])
+  }
   await templateFile('src/router.tsx.ejs', framework.base['src/router.tsx.ejs'])
   environment.finishRun()
 
@@ -47,6 +52,13 @@ async function renderRouterOnlyEntries(
     main: output.files['/test/src/main.tsx'],
     router: output.files['/test/src/router.tsx'],
   }
+}
+
+async function renderRouterOnlyEntries(
+  framework: FrameworkDefinition,
+  query = false,
+) {
+  return renderRouterEntries(framework, { routerOnly: true, query })
 }
 
 describe('framework templates', () => {
@@ -121,4 +133,53 @@ describe('framework templates', () => {
       expect(router).not.toContain('setupRouterSsrQueryIntegration')
     },
   )
+
+  it.each([
+    ['Solid Start', false],
+    ['Solid Router-only', true],
+  ])(
+    '%s with tanstack-query wraps the router in QueryClientProvider',
+    async (_, routerOnly) => {
+      const framework = createSolidFrameworkDefinition()
+      const { router } = await renderRouterEntries(framework, {
+        routerOnly,
+        query: true,
+      })
+
+      expect(router).toContain(
+        "import { QueryClientProvider } from '@tanstack/solid-query'",
+      )
+      expect(router).toContain("import type { JSX } from 'solid-js'")
+      expect(router).toContain(
+        "import { getContext } from './integrations/tanstack-query/provider'",
+      )
+      expect(router).toContain('Wrap: (props: { children: JSX.Element }) => (')
+      expect(router).toContain(
+        '<QueryClientProvider client={context.queryClient}>',
+      )
+
+      const queryAddOn = framework.addOns.find(
+        (addOn) => addOn.id === 'tanstack-query',
+      )
+      expect(
+        queryAddOn?.integrations?.some(
+          (integration) => integration.type === 'provider',
+        ),
+      ).toBe(false)
+    },
+  )
+
+  it('Solid Start without tanstack-query omits QueryClientProvider and Wrap', async () => {
+    const { router } = await renderRouterEntries(
+      createSolidFrameworkDefinition(),
+      {
+        routerOnly: false,
+        query: false,
+      },
+    )
+
+    expect(router).not.toContain('QueryClientProvider')
+    expect(router).not.toContain('Wrap:')
+    expect(router).not.toContain('integrations/tanstack-query/provider')
+  })
 })

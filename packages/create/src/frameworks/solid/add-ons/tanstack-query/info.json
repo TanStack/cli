@@ -18,11 +18,6 @@
   ],
   "integrations": [
     {
-      "type": "provider",
-      "path": "src/integrations/tanstack-query/provider.tsx",
-      "jsName": "TanStackQueryProvider"
-    },
-    {
       "type": "header-user",
       "path": "src/integrations/tanstack-query/header-user.tsx",
       "jsName": "TanStackQueryHeaderUser"
