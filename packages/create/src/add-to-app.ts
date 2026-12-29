@@ -1,7 +1,7 @@
 import { basename, resolve } from 'node:path'
 
 import { CONFIG_FILE } from './constants.js'
-import { finalizeAddOns } from './add-ons.js'
+import { finalizeAddOns, populateAddOnOptionsDefaults } from './add-ons.js'
 import { getFrameworkById } from './frameworks.js'
 import { createMemoryEnvironment } from './environment.js'
 import { createApp } from './create-app.js'
@@ -96,6 +96,76 @@ export async function hasPendingGitChanges(
   return stdout.length > 0
 }
 
+function setOwnProperty(
+  target: Record<string, any>,
+  key: string,
+  value: unknown,
+) {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
+}
+
+function cloneRecord(record: Record<string, any>): Record<string, any> {
+  const copy: Record<string, any> = {}
+  for (const [key, value] of Object.entries(record)) {
+    setOwnProperty(copy, key, value)
+  }
+  return copy
+}
+
+function isRecord(value: unknown): value is Record<string, any> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function mergeAddOnOptions(
+  defaults: Record<string, Record<string, any>>,
+  existing?: unknown,
+): Record<string, Record<string, any>> | undefined {
+  if (Object.keys(defaults).length === 0) {
+    return existing as Record<string, Record<string, any>> | undefined
+  }
+
+  const merged: Record<string, any> = {}
+
+  if (isRecord(existing)) {
+    for (const [addOnId, optionValues] of Object.entries(existing)) {
+      setOwnProperty(
+        merged,
+        addOnId,
+        isRecord(optionValues) ? cloneRecord(optionValues) : optionValues,
+      )
+    }
+  }
+
+  for (const [addOnId, defaultValues] of Object.entries(defaults)) {
+    const existingForAddOn = Object.prototype.hasOwnProperty.call(
+      merged,
+      addOnId,
+    )
+      ? merged[addOnId]
+      : undefined
+    const current = isRecord(existingForAddOn)
+      ? cloneRecord(existingForAddOn)
+      : {}
+    for (const [key, defaultValue] of Object.entries(defaultValues)) {
+      if (
+        !Object.prototype.hasOwnProperty.call(current, key) ||
+        current[key] === undefined ||
+        current[key] === null
+      ) {
+        setOwnProperty(current, key, defaultValue)
+      }
+    }
+    setOwnProperty(merged, addOnId, current)
+  }
+
+  return merged
+}
+
 async function createOptions(
   json: PersistedOptions,
   addOns: Array<string>,
@@ -114,6 +184,11 @@ async function createOptions(
     assertNoExclusiveAddOnConflicts(chosenAddOns)
   }
 
+  const addOnOptions = mergeAddOnOptions(
+    populateAddOnOptionsDefaults(chosenAddOns),
+    json.addOnOptions,
+  )
+
   return {
     ...json,
     framework,
@@ -123,6 +198,7 @@ async function createOptions(
       chosenAddOns.some((addOn) => addOn.tailwind === true),
     addOns: true,
     chosenAddOns,
+    addOnOptions,
     targetDir,
     starter,
     intent: json.intent ?? false,

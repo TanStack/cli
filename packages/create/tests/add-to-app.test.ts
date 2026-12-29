@@ -14,6 +14,7 @@ import {
   __testClearFrameworks,
   __testRegisterFramework,
 } from '../src/frameworks.js'
+import { getFrameworkById as getManifestFrameworkById } from '../src/edge-frameworks.js'
 
 import type { PersistedOptions } from '../src/config-file.js'
 
@@ -607,6 +608,227 @@ describe('addToApp', () => {
 
     const persisted = JSON.parse(await environment.readFile('/foo/.cta.json'))
     expect(persisted.chosenAddOns).toEqual(['eslint'])
+  })
+
+  it.each([undefined, {}])(
+    'populates option defaults when adding drizzle with addOnOptions=%o',
+    async (initialAddOnOptions) => {
+      const reactFramework = getManifestFrameworkById('react')
+      if (!reactFramework) throw new Error('Missing react framework')
+      __testRegisterFramework(reactFramework)
+
+      const { environment } = createMemoryEnvironment('/foo')
+      environment.startRun()
+      const ctaJson: PersistedOptions = {
+        ...fakeCTAJSON,
+        framework: 'react',
+        mode: 'file-router',
+        ...(initialAddOnOptions !== undefined
+          ? { addOnOptions: initialAddOnOptions }
+          : {}),
+      }
+      await environment.writeFile('/foo/.cta.json', JSON.stringify(ctaJson))
+      await environment.writeFile(
+        '/foo/package.json',
+        JSON.stringify({ name: 'test', version: '1.0.0', dependencies: {} }),
+      )
+
+      const errorSpy = vi.spyOn(environment, 'error')
+      await addToApp(environment, ['drizzle'], '/foo', {
+        forced: true,
+        intent: false,
+      })
+
+      expect(errorSpy).not.toHaveBeenCalled()
+      expect(await environment.readFile('/foo/src/db/index.ts')).toContain(
+        'drizzle-orm/node-postgres',
+      )
+      const pkg = JSON.parse(await environment.readFile('/foo/package.json'))
+      expect(pkg.dependencies).toMatchObject({
+        'drizzle-orm': expect.any(String),
+        pg: expect.any(String),
+      })
+      const persisted = JSON.parse(await environment.readFile('/foo/.cta.json'))
+      expect(persisted.addOnOptions).toEqual({
+        drizzle: { database: 'postgresql' },
+      })
+    },
+  )
+
+  it('preserves existing addOnOptions and populates defaults for newly added shopify', async () => {
+    const reactFramework = getManifestFrameworkById('react')
+    if (!reactFramework) throw new Error('Missing react framework')
+    __testRegisterFramework(reactFramework)
+
+    const { environment } = createMemoryEnvironment('/foo')
+    environment.startRun()
+    const ctaJson: PersistedOptions = {
+      ...fakeCTAJSON,
+      framework: 'react',
+      mode: 'file-router',
+      chosenAddOns: ['drizzle'],
+      addOnOptions: {
+        drizzle: { database: 'sqlite' },
+      },
+    }
+    await environment.writeFile('/foo/.cta.json', JSON.stringify(ctaJson))
+    await environment.writeFile(
+      '/foo/package.json',
+      JSON.stringify({ name: 'test', version: '1.0.0', dependencies: {} }),
+    )
+
+    const errorSpy = vi.spyOn(environment, 'error')
+    await addToApp(environment, ['shopify'], '/foo', {
+      forced: true,
+      intent: false,
+    })
+
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(await environment.readFile('/foo/src/db/index.ts')).toContain(
+      'drizzle-orm/better-sqlite3',
+    )
+    expect(environment.exists('/foo/src/routes/shop.index.tsx')).toBe(true)
+    expect(environment.exists('/foo/src/routes/shop.account.login.tsx')).toBe(
+      false,
+    )
+    const persisted = JSON.parse(await environment.readFile('/foo/.cta.json'))
+    expect(persisted.addOnOptions).toEqual({
+      drizzle: { database: 'sqlite' },
+      shopify: { customerAccount: 'disabled' },
+    })
+  })
+
+  it('fills missing option keys for partially configured add-ons without mutating input', async () => {
+    const framework = getFrameworkById('test')
+    if (!framework) throw new Error('Missing test framework')
+    const baseAddOns = framework.getAddOns()
+    framework.getAddOns = () => [
+      ...baseAddOns,
+      {
+        id: 'partial-addon',
+        name: 'Partial Add-on',
+        description: 'Add-on with multiple options',
+        version: '1.0.0',
+        type: 'add-on',
+        phase: 'add-on',
+        modes: ['code-router'],
+        options: {
+          database: {
+            type: 'select',
+            label: 'Database',
+            default: 'postgres',
+            options: [
+              { value: 'postgres', label: 'Postgres' },
+              { value: 'sqlite', label: 'SQLite' },
+            ],
+          },
+          region: {
+            type: 'select',
+            label: 'Region',
+            default: 'us-east',
+            options: [
+              { value: 'us-east', label: 'US East' },
+              { value: 'eu-west', label: 'EU West' },
+            ],
+          },
+        },
+        packageAdditions: {},
+        dependsOn: [],
+        files: {},
+        deletedFiles: [],
+        getFiles: () => Promise.resolve(['partial.txt.ejs']),
+        getFileContents: () =>
+          Promise.resolve(
+            '<%= addOnOption["partial-addon"].database %>:<%= addOnOption["partial-addon"].region %>',
+          ),
+        getDeletedFiles: () => Promise.resolve([]),
+      },
+    ]
+
+    const { environment } = createMemoryEnvironment('/foo')
+    environment.startRun()
+    const ctaJson: PersistedOptions = {
+      ...fakeCTAJSON,
+      chosenAddOns: ['partial-addon'],
+      addOnOptions: {
+        'partial-addon': { database: 'sqlite' },
+      },
+    }
+    await environment.writeFile('/foo/.cta.json', JSON.stringify(ctaJson))
+    await environment.writeFile(
+      '/foo/package.json',
+      JSON.stringify({ name: 'test', version: '1.0.0', dependencies: {} }),
+    )
+
+    await addToApp(environment, ['test'], '/foo', {
+      forced: true,
+      intent: false,
+    })
+
+    expect(await environment.readFile('/foo/partial.txt')).toBe(
+      'sqlite:us-east',
+    )
+    const persisted = JSON.parse(await environment.readFile('/foo/.cta.json'))
+    expect(persisted.addOnOptions).toEqual({
+      'partial-addon': {
+        database: 'sqlite',
+        region: 'us-east',
+      },
+    })
+
+    // Also verify createOptions (via runNewCommands) does not mutate input addOnOptions in place
+    await runNewCommands(environment, ctaJson, '/foo', { commands: [] })
+    expect(ctaJson.addOnOptions).toEqual({
+      'partial-addon': { database: 'sqlite' },
+    })
+  })
+
+  it('preserves unrelated non-object, array, null, and __proto__ keys in existing addOnOptions', async () => {
+    const reactFramework = getManifestFrameworkById('react')
+    if (!reactFramework) throw new Error('Missing react framework')
+    __testRegisterFramework(reactFramework)
+
+    const { environment } = createMemoryEnvironment('/foo')
+    environment.startRun()
+    const rawCtaJson = JSON.stringify({
+      ...fakeCTAJSON,
+      framework: 'react',
+      mode: 'file-router',
+      chosenAddOns: ['drizzle'],
+    }).replace(
+      /\}$/,
+      ',"addOnOptions":{"other":null,"none":false,"arr":[1],"ok":{"v":null},"__proto__":{"choice":"A"},"drizzle":{"database":"sqlite","__proto__":"custom","n":null}}}',
+    )
+    await environment.writeFile('/foo/.cta.json', rawCtaJson)
+    await environment.writeFile(
+      '/foo/package.json',
+      JSON.stringify({ name: 'test', version: '1.0.0', dependencies: {} }),
+    )
+
+    await addToApp(environment, ['tanstack-query'], '/foo', {
+      forced: true,
+      intent: false,
+    })
+
+    const persistedRaw = await environment.readFile('/foo/.cta.json')
+    const persisted = JSON.parse(persistedRaw)
+    expect(persisted.addOnOptions.other).toBeNull()
+    expect(persisted.addOnOptions.none).toBe(false)
+    expect(persisted.addOnOptions.arr).toEqual([1])
+    expect(persisted.addOnOptions.ok).toEqual({ v: null })
+    expect(
+      Object.prototype.hasOwnProperty.call(persisted.addOnOptions, '__proto__'),
+    ).toBe(true)
+    expect(persisted.addOnOptions['__proto__']).toEqual({ choice: 'A' })
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        persisted.addOnOptions.drizzle,
+        '__proto__',
+      ),
+    ).toBe(true)
+    expect(persisted.addOnOptions.drizzle['__proto__']).toBe('custom')
+    expect(persisted.addOnOptions.drizzle.database).toBe('sqlite')
+    expect(persisted.addOnOptions.drizzle.n).toBeNull()
   })
 })
 
