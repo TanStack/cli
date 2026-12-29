@@ -21,7 +21,6 @@
         "dev": "vite dev --port 3000",
         "generate-routes": "vite build",
         "build": "vite build",
-        "start": "node .output/server/index.mjs",
         "preview": "vite preview"
       },
       "devDependencies": {
