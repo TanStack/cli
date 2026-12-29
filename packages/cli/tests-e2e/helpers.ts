@@ -32,9 +32,11 @@ type CreateAppFixtureOptions = {
   template?: string
   addOnConfig?: Record<string, Record<string, unknown>>
   addOns?: Array<string>
+  addOnConfig?: Record<string, Record<string, unknown>>
   postCreateAddOns?: Array<string>
   afterCreate?: (appDir: string) => Promise<void>
   skipDevServer?: boolean
+  devServerEnv?: NodeJS.ProcessEnv
   runQualityGatesChecks?: boolean
 }
 
@@ -375,10 +377,12 @@ export async function createAppFixture(
     examples,
     template,
     addOns,
+    addOnConfig,
     afterCreate,
     addOnConfig,
     postCreateAddOns,
     skipDevServer,
+    devServerEnv,
     runQualityGatesChecks = false,
     framework = 'react',
     bundler = 'vite',
@@ -433,6 +437,10 @@ export async function createAppFixture(
 
   if (addOns?.length) {
     createArgs.push('--add-ons', addOns.join(','))
+  }
+
+  if (addOnConfig) {
+    createArgs.push('--add-on-config', JSON.stringify(addOnConfig))
   }
 
   try {
@@ -497,6 +505,7 @@ export async function createAppFixture(
     cwd: appDir,
     env: {
       ...process.env,
+      ...devServerEnv,
       CI: '1',
       PATH: [dirname(process.execPath), process.env.PATH]
         .filter(Boolean)
