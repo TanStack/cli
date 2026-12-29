@@ -36,7 +36,7 @@ The default configuration already uses this pattern:
 
 ```tsx
 uri: import.meta.env.VITE_GRAPHQL_ENDPOINT ||
-  'https://your-graphql-api.example.com/graphql'
+  'https://countries.trevorblades.com/'
 ```
 
 ## Usage Patterns

@@ -634,11 +634,15 @@ describe('partner add-on scaffolds', () => {
     expect(router).toContain('const apolloClient = new ApolloClient({')
     expect(router).toContain('...routerWithApolloClient.defaultContext')
     expect(router).toContain('return routerWithApolloClient(router, apolloClient)')
+    expect(router).not.toContain('...context')
     expect(router).not.toContain('context: {} as any')
 
     expect(demo).toContain("import { gql } from '@apollo/client'")
     expect(demo).toContain(
       "import type { TypedDocumentNode } from '@apollo/client'",
+    )
+    expect(demo).toContain(
+      'continents: Array<{ __typename: string; code: string; name: string }>',
     )
     expect(demo).not.toContain("import React from 'react'")
   })
@@ -652,8 +656,9 @@ describe('partner add-on scaffolds', () => {
 
     expect(queryRouter).toContain('const apolloClient = new ApolloClient({')
     expect(queryRouter).toContain('const context = getContext()')
-    expect(queryRouter).toContain('...context,')
-    expect(queryRouter).toContain('...routerWithApolloClient.defaultContext,')
+    expect(queryRouter).toMatch(
+      /context:\s*\{\s*\.\.\.context,\s*\.\.\.routerWithApolloClient\.defaultContext,\s*\}/,
+    )
     expect(queryRouter).toContain(
       'setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })',
     )
@@ -667,8 +672,9 @@ describe('partner add-on scaffolds', () => {
     ])
     const trpcRouter = trpcOutput.files['src/router.tsx']
 
-    expect(trpcRouter).toContain('...context,')
-    expect(trpcRouter).toContain('...routerWithApolloClient.defaultContext,')
+    expect(trpcRouter).toMatch(
+      /context:\s*\{\s*\.\.\.context,\s*\.\.\.routerWithApolloClient\.defaultContext,\s*\}/,
+    )
     expect(trpcRouter).toContain('<TanstackQueryProvider context={context}>')
     expect(trpcRouter).toContain(
       'setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })',

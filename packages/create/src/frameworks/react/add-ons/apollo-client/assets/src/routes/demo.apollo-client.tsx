@@ -5,7 +5,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 // Example GraphQL query - replace with your own schema
 const EXAMPLE_QUERY: TypedDocumentNode<{
-  continents: { __typename: string; code: string; name: string }
+  continents: Array<{ __typename: string; code: string; name: string }>
 }> = gql`
   query ExampleQuery {
     continents {
